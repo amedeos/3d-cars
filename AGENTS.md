@@ -48,7 +48,62 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 
 ## Environment and commands
 
-- Python 3.14 (3.13 also works), [uv](https://docs.astral.sh/uv/), [build123d](https://github.com/gumyr/build123d) 0.13.
+- Python 3.14 (3.13 also works), [uv](https://docs.astral.sh/uv/), [build123d](https://github.com/gumyr/build123d) 0.15 (its CAD kernel is OCCT 8, module `nanocct`), numpy, scipy, shapely 2.
+
+```sh
+uv sync
+uv run ruff check
+uv run pytest
+uv run cars3d list                  # the plates and the filaments to buy
+uv run cars3d export [--scale N]    # STL files and 3MF plates; exit 1 if a part has a problem
+uv run cars3d slice [--scale N]     # optional, PrusaSlicer CLI: checks, and plates become projects
+uv run cars3d render [--scale N]    # PNG previews
+```
+
+- The output goes to `out/<car>_<scale>/`: `stl/`, `3mf/` (the plates and `plan.json`) and `render/`.
+- PrusaSlicer has no data directory on a headless machine ("Configuration wasn't found"). Make a folder with `vendor/PrusaResearch.ini` (copied from `/usr/share/PrusaSlicer/profiles/`) and a `PrusaSlicer.ini` with `[presets]` (`filament`, `print` and `printer`: the three profile names above) and `[vendor:PrusaResearch]` / `model:MK4IS = 0.4`, then run `PRUSA_SLICER="prusa-slicer --datadir <folder>" uv run cars3d slice`.
+- GitHub runs no checks yet: run `ruff`, `pytest` and `cars3d slice` yourself before every merge, and write the result in the pull request.
+
+## Layout
+
+| File | Role |
+|---|---|
+| `src/cars3d/params.py` | Printed millimetres that never scale: the layer grid (`LAYER`, `layers()`, `layer_top()`, `snap_up()`, `on_grid()`), line widths (`lines()`, `MIN_STROKE`, `MIN_GAP`), the bed, `OUT` |
+| `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
+| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame |
+| `ioniq6.py` | The numbers of the Ioniq 6 and their sources |
+| `plate.py` | `Item` (a part in its print pose, with copies and the bridges it must print), `Plate` (one print job: start filament, colour changes, print profile; it refuses what cannot print), `placed()` (rows on the bed) |
+| `kit.py` | `plates(car)`: everything to print, in order |
+| `coupon.py` | Test prints: the paint chip |
+| `export.py` | Checks, STL files, 3MF plates with the M600s, `plan.json` |
+| `slicer.py` | PrusaSlicer CLI: M600s, supports and bridges against `plan.json`; a plate that passes becomes a project |
+| `render.py` | numpy z-buffer renderer (no OpenGL, from 3d-linux) |
+| `__init__.py` | The `cars3d` command |
+| `tests/` | pytest suite. Keep it green. `test_slicer.py` uses a fake PrusaSlicer |
+
+**Frame:** x from the nose (0) to the tail, y from the right side (< 0) to the left side (> 0), z up from the ground (0). The car is symmetric about y = 0.
+
+## Checks after any change
+
+1. `uv run ruff check` and `uv run pytest`.
+2. `uv run cars3d export`: every part must print `OK`.
+3. `uv run cars3d slice`: every plate must say `OK` (M600s, no support, bridges).
+4. `uv run cars3d render`, and look at the images.
+
+## 3MF and PrusaSlicer notes (from 3d-linux and 3d-rh1-2027)
+
+- The M600s travel in `Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml`: one `<code>` per change, one `<mode>`. PrusaSlicer 2.9 reads the bed from `bed_idx` on the outer element.
+- **The CLI always applies the colour changes of a 3MF; the GUI only when it loads the file's print settings** (a double click on a project, File > Open project). File > Import, or a 3MF without settings, gives the geometry only. That is why `slice` turns the plates into projects.
+- PrusaSlicer ignores the object colours of a 3MF and shows the first layers in the filament profile's colour. So `slice` passes the start filament with `--filament-colour`. The GUI then marks the filament preset as "(modified)": this is expected.
+- `slice` refuses a plate with `Metadata/Slic3r_PE_model.config` (settings per object, from a save in the GUI): they can switch the support check off. It also refuses a plate whose parts failed the checks of `export` (`problems` in `plan.json`).
+- The CLI crashes on `--export-3mf` without a display. So `slicer.py` slices to text G-code, copies its settings block into `Metadata/Slic3r_PE.config` and sets `binary_gcode = 1` again.
+- The MK4 profiles build supports only inside support enforcers, so a normal slice never shows a missing support. The probe (`AUTO_SUPPORT`) turns automatic supports on. Ceilings that must print as bridges go into `Item.bridges`, and the G-code must bridge them in every copy. In a part that lists none, the probe also refuses a bridge over air; in a part that lists some it cannot, so list every one.
+
+## build123d gotchas
+
+- **Always pass `dir=(0, 0, 1)` when you extrude a face.** A clockwise polygon extrudes downwards.
+- Parts are cached (`functools.cache`). Never change a returned part in place: `Pos(...) * part` or `part.moved(...)` gives a copy, but `Shape.clean()` works in place.
+- Once OCP is loaded, Python's default text encoding can become ASCII. Always pass `encoding="utf-8"`.
 
 ## Git and GitHub
 
@@ -64,7 +119,7 @@ The review removes important bugs. It must not become a loop.
 1. **Round 1:** run the `code-review` skill at level `high` on the whole diff of the pull request.
 2. **Check each finding** before you act on it. Fix only the **important** ones that are real: a wrong or unprintable part, a crash, a check that passes when it should fail, lost files, a leaked secret. Collect the others (style, small improvements, unlikely cases) in one GitHub issue, or drop them.
 3. **Round 2:** review only the diff of the fixes, not the whole pull request again.
-4. **Merge** when no important bug is left, `ruff` and `pytest` pass, and the checks on GitHub are green.
+4. **Merge** when no important bug is left, `ruff` and `pytest` pass, and the checks on GitHub (if there are any) are green.
 5. **Three rounds at most.** If round 3 still finds an important bug, stop and ask the owner. Do not start another round to look for smaller problems.
 
 Documentation-only changes need one round at most.
