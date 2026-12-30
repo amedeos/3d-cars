@@ -19,9 +19,8 @@ SIDE = CAR.windows[0]
 
 @PANELS
 def test_a_panel_bends_to_the_car_almost_without_stretching(panel):
-    # a strip is so narrow that a little more, near a corner of the car, does no harm
     _, strain = panels.flat(CAR, panel)
-    assert strain < (0.03 if isinstance(panel, Band) else 0.02)
+    assert strain < 0.02
 
 
 @pytest.mark.parametrize("band", CAR.trim, ids=[b.name for b in CAR.trim])
@@ -132,11 +131,39 @@ def test_a_strip_clears_the_sloping_edge_of_its_pocket(band):
         assert play > 0.1  # mm; the design has CLEAR, and corners take a little of it
 
 
-def test_a_strip_too_narrow_for_the_scale_is_left_out(capsys):
-    small = replace(CAR, scale=64)
-    names = [panel.name for panel in panels.used(small)]
-    assert "side_vent" not in names and "windscreen" in names and "sill" in names
-    assert panels.used(CAR) == CAR.panels
+@STRIPS
+def test_the_printed_edge_of_a_strip_is_even(band):
+    # against the points that unroll() itself laid flat: nothing is interpolated between them
+    to_flat, _ = panels.flat(CAR, band)
+    ring = Polygon(to_flat(panels._ring(CAR, band)))
+    top, *below = panels._layers(CAR, band)
+    assert top.distance(ring.exterior) > panels.CLEAR - 0.02
+    if not band.pair:  # the strip as it prints, not only its outline, is the same on both sides
+        for layer in (top, *below):
+            other = affinity.scale(layer, -1, 1, origin=(0, 0))
+            assert layer.symmetric_difference(other).area < 0.01 * layer.area
+
+
+def test_a_point_beside_the_piece_goes_to_the_edge():
+    square = np.array(Polygon([(0, 0), (8, 0), (8, 8), (0, 8)]).segmentize(1).exterior.coords[:-1])
+    to_flat, _ = unroll(square, lambda a, b: np.array([a, b, 0.0]), 2)
+    beside = np.array([[3.3, -0.02], [3.7, -0.02], [8.03, 5.5]])
+    assert np.allclose(to_flat(beside), [[3.3, 0], [3.7, 0], [8, 5.5]], atol=1e-6)
+    with pytest.raises(ValueError, match="outside"):
+        to_flat(np.array([[4.0, -1.0]]))
+
+
+@pytest.mark.parametrize("scale, out", [
+    (24, set()), (36, set()), (43, {"sensor_bar", "front_lip"}),
+    (64, {"sensor_bar", "front_lip", "side_vent"})])
+def test_a_strip_too_narrow_for_the_scale_is_left_out(scale, out):
+    car = replace(CAR, scale=scale)
+    used = panels.used(car)
+    assert {panel.name for panel in CAR.panels} - {panel.name for panel in used} == out
+    for band in used[len(CAR.windows):]:
+        for layer in panels._layers(car, band):  # what is left when a line cannot fit
+            lost = layer.area - layer.buffer(-P.MIN_STROKE / 2).buffer(P.MIN_STROKE / 2).area
+            assert lost < 0.05 * layer.area, band.name
 
 
 @PANELS

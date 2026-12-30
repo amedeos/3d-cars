@@ -49,6 +49,7 @@ LONG = 6.0  # the longest of these edges (mm): the skin curves under them
 # Then it goes straight on by ENDS, up and down: its ends are flat from edge to edge, but a
 # panel is up to 3.5 mm higher in the middle, and the windscreen is hollow near its base
 BELOW, OVER, ENDS = 0.2, 0.3, 6.0
+THIN_SHARE = 0.05  # of a layer may be thinner than a line: its corners
 CRUMB = 0.05  # smaller pieces of a layer are left out (mm2)
 GROOVE = (P.MIN_GAP, P.LAYER)  # width and depth of the lines in the outer face
 
@@ -209,13 +210,20 @@ def _window_tool(car: Car, panel: Panel) -> Solid:
 @cache
 def fits(car: Car, panel: Panel | Band) -> bool:
     """The panel is wide enough to print at this scale. The slopes of a strip's two edges must
-    not meet above the floor of its pocket."""
+    not meet above the floor of its pocket, and no layer may be narrower than a line."""
     if not isinstance(panel, Band):
         return True
     lift = getattr(skin(car), panel.view)
     slopes = sum(np.tan(np.radians(d)) for d in (panel.draft, LOWER_DRAFT))
-    return all(np.linalg.norm(lift(a, high) - lift(a, low))
-               > 0.1 + 1.2 * depth(panel) * slopes for a, low, high in edges(car, panel))
+    if any(np.linalg.norm(lift(a, high) - lift(a, low)) < 0.1 + 1.2 * depth(panel) * slopes
+           for a, low, high in edges(car, panel)):
+        return False
+    for layer in _layers(car, panel):
+        r = P.MIN_STROKE / 2
+        wide = layer.buffer(-r).buffer(r)  # without the parts that the slicer would drop
+        if len(polygons(wide)) != 1 or wide.area < (1 - THIN_SHARE) * layer.area:
+            return False
+    return True
 
 
 def used(car: Car) -> tuple[Panel | Band, ...]:
@@ -286,6 +294,16 @@ def half_way(car: Car, panel: Panel | Band):
     return lambda a, b: lift(a, b) - below * surface.normal(panel.view, a, b)
 
 
+def _ring(car: Car, panel: Panel | Band) -> np.ndarray:
+    """The points of the panel's edge that are laid flat. A strip has sharp corners, and they
+    must be among the points; a window is round, with many points close together, and gets even
+    ones."""
+    shape = visible(car, panel)
+    if isinstance(panel, Band):
+        return _corners(shape.segmentize(STEP))
+    return _even(shape)
+
+
 @cache
 def flat(car: Car, panel: Panel | Band):
     """The function that lays the panel flat, and the strain that bending it back needs.
@@ -293,12 +311,7 @@ def flat(car: Car, panel: Panel | Band):
     A pane bends about the middle of its thickness: its outer face stretches, its inner face
     shrinks. So the surface to unroll is the one half-way down the pocket. Unrolled from the
     skin, the windscreen, which turns by up to 84 degrees, was 0.4 mm too wide."""
-    shape = visible(car, panel)
-    # a strip has sharp corners, and they must be among the points; a window is round, with many
-    # points close together, and gets even ones
-    points = (_corners(shape.simplify(FINE / 2).segmentize(STEP)) if isinstance(panel, Band)
-              else _even(shape))
-    return unroll(points, half_way(car, panel), 3 * STEP)
+    return unroll(_ring(car, panel), half_way(car, panel), 3 * STEP)
 
 
 @cache
@@ -306,7 +319,7 @@ def _layers(car: Car, panel: Panel | Band) -> list[BaseGeometry]:
     """The flat shape of every layer, the outer face first. One step for each layer, as it
     prints: a tapered solid fails where a strip is thin."""
     to_flat, _ = flat(car, panel)
-    shape = Polygon(to_flat(_corners(visible(car, panel).segmentize(STEP))))
+    shape = Polygon(to_flat(_ring(car, panel)))
 
     def smaller(by: float) -> BaseGeometry:
         return shape.buffer(-by, join_style="mitre").simplify(FINE / 2)

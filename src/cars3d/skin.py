@@ -159,18 +159,23 @@ def unroll(outline: np.ndarray, lift, spacing: float):
     # a very short distance says little: a hair of change is a large share of it
     long = length > 0.25 * spacing
     strain = np.abs(result.fun[long]) / length[long]
-    laid = result.x.reshape(n, 2)
+    laid, count = result.x.reshape(n, 2), len(outline)
     inside = LinearNDInterpolator(flat, laid)
 
     def to_flat(points: np.ndarray) -> np.ndarray:
         points = np.asarray(points, float)
         out = inside(points)
-        # a point on the edge can fall just outside the triangles: it moves with the nearest node
+        # a point on the edge can fall just outside the triangles: take the nearest point of the
+        # edge. (The nearest node instead made a saw of the edge, 0.13 mm deep.)
+        start, step = flat[:count], np.roll(flat[:count], -1, axis=0) - flat[:count]
+        after = np.roll(laid[:count], -1, axis=0)
         for k in np.nonzero(np.isnan(out[:, 0]))[0]:
-            near = np.linalg.norm(flat - points[k], axis=1).argmin()
-            if np.linalg.norm(flat[near] - points[k]) > spacing:
+            t = np.clip(((points[k] - start) * step).sum(axis=1) / (step**2).sum(axis=1), 0, 1)
+            off = np.linalg.norm(start + t[:, None] * step - points[k], axis=1)
+            near = off.argmin()
+            if off[near] > 0.1:
                 raise ValueError("a point outside the piece cannot be laid flat")
-            out[k] = laid[near] + points[k] - flat[near]
+            out[k] = (1 - t[near]) * laid[near] + t[near] * after[near]
         return out
 
     return to_flat, float(strain.max())

@@ -130,7 +130,8 @@ uv run cars3d render [--scale N]    # PNG previews
 - **A strip stands out of the body by one layer** (`PROUD`, 0.2 mm), as on the real car. So the layer that shows lies above the pocket, and only the one under it has to clear the sloping edge. No layer reaches more than half a line over the next one: an earlier strip had up to 0.56 mm of its visible edge in the air.
 - **The strip and its pocket share their stations** (`edges()`), chosen on the left half and mirrored. When each had its own, they differed by 0.13 mm on the side vent, and the nose was lopsided.
 - **The tool that cuts a strip's pocket joins upright sections with straight faces.** Smooth faces swung to and fro near the flat tail, and at 1:18 and 1:22 the pocket fell apart. A tool of flat triangles, as for the windows, was slow, and its booleans failed.
-- **A strip that is too narrow at a small scale is left out** (`fits()`, `used()`), and `cars3d list` names it.
+- **A strip that is too narrow at a small scale is left out** (`fits()`, `used()`): every layer must be as wide as a line. `cars3d list` names it. At 1:36 all of them are there, at 1:43 the sensor bar and the front lip are not.
+- **Check a flat strip against the points that `unroll()` laid flat,** not against its own interpolation: an edge with teeth of 0.13 mm passed a test that used the same function twice.
 - **The upper edge of a pocket must slope by 40° or more in the standing body.** The flanks lean outwards, so the draft of the strips is 42 to 62°. If `slice` finds a new overhang there, raise the `draft` of that strip.
 - **An edge may lie under the body or in a wheel arch.** The pocket goes on there, and the strip itself stops where the skin does (`visible()`).
 
