@@ -12,7 +12,9 @@ compares the model with the drawings. No drawing shows the front or the rear, so
 near both ends, and everything between two lines, come from Hyundai's three-quarter photos.
 """
 
-from .car import Band, Bar, Car, Lamp, Lip, Mirror, Panel, Wing
+from math import cos, radians, sin
+
+from .car import Band, Bar, Car, Fin, Lamp, Lip, Mirror, Panel, Seam, Wing
 
 # One row per station, real mm: x, then the lines of the right side from the roof to the sill:
 # z on the centre line; y, z of the edge of the roof or the windscreen; of the top of the side
@@ -160,6 +162,35 @@ MIRROR = Mirror(
               (61, -42, 179, 1003, 1138), (97, -56, 129, 1008, 1120), (118, -60, 60, 1015, 1098),
               (133, -46, -10, 1030, 1065)))
 
+# The gaps round the doors and the lids, and the flush handles: from the side view, the top view and
+# official photos (the wheels fix their scale). Those of the hood and of the trunk are the least
+# exact. A line ends a little inside the pocket of a window, a strip or a lamp, or in an arch.
+SEAMS = (
+    Seam("front_door", "from_side", ((1440, 1020), (1368, 950), (1342, 820), (1332, 570),
+                                     (1345, 375), (1362, 262))),
+    Seam("rear_door", "from_side", ((2549, 1045), (2529, 960), (2522, 780), (2514, 570),
+                                    (2486, 430), (2490, 270))),
+    Seam("rear_door_end", "from_side", ((3600, 1030), (3640, 930), (3643, 865), (3606, 760),
+                                        (3517, 657), (3440, 565))),
+    *(Seam(f"{door}_handle", "from_side", smooth=False, points=(
+        (x, z), (x + 190, z), (x + 190, z + 38), (x, z + 38), (x, z)))
+      for door, x, z in (("front", 2270, 841), ("rear", 3290, 848))),
+    Seam("front_bumper", "from_side", ((545, 806), (640, 775), (722, 700))),
+    Seam("rear_bumper", "from_side", ((4312, 746), (4180, 700), (4035, 632))),
+    Seam("hood", "from_top", ((420, 768), (520, 800), (700, 815), (1000, 818), (1180, 812),
+                              (1250, 755))),
+    Seam("hood_front", "from_top", ((130, 0), (135, 150), (147, 330), (158, 480), (160, 575))),
+    Seam("quarter", "from_top", ((3945, 722), (4080, 625))),
+    Seam("trunk", "from_top", ((4040, 749), (4200, 728), (4350, 708), (4490, 688), (4590, 668))),
+    Seam("trunk_lid", "from_rear", ((0, 697), (150, 697), (300, 698), (400, 704), (452, 727),
+                                    (474, 790))),
+    Seam("charging_door", "from_side", side="right", points=tuple(
+        (4135 + 88 * cos(t), 826 + 88 * sin(t)) for t in (radians(k) for k in range(0, 361, 30)))),
+)
+
+# The aerial: its place from the top view, its height from the side view.
+FIN = Fin(front=3415, rear=3590, width=50, height=55)
+
 IONIQ6 = Car(
     name="ioniq6",
     title="Hyundai Ioniq 6 (2023), Nocturne Gray Metallic",
@@ -182,5 +213,7 @@ IONIQ6 = Car(
     lip=DUCKTAIL,
     wing=WING,
     mirror=MIRROR,
+    seams=SEAMS,
+    fin=FIN,
     arches=((850, 355, 415), (3800, 340, 415)),
 )

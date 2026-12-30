@@ -2,7 +2,7 @@
 
 from build123d import Plane
 
-from . import bar, mirror
+from . import bar, fin, mirror
 from . import params as P
 from .car import Car, Panel
 from .chassis import gauge_axle, make_chassis, make_gauge
@@ -66,6 +66,8 @@ def plates(car: Car) -> list[Plate]:
                                changes=bar.changes(car, strip)))
         else:
             trim.append(item)
+    if fin.fits(car):
+        trim.append(Item("fin", fin.make_fin(car)))
     thin = [Plate(name, "black", tuple(items), ironing=True)
             for name, items in (("glass_and_wing_black", glass), ("trim_black", trim)) if items]
     gear = _running_gear(car) if wheels_fit(car) else []

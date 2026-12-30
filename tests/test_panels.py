@@ -6,7 +6,7 @@ from build123d import Plane, Rot
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 
-from cars3d import body, export, kit, panels, shell
+from cars3d import body, export, kit, panels, seams, shell
 from cars3d import params as P
 from cars3d.car import Band
 from cars3d.ioniq6 import IONIQ6 as CAR
@@ -294,9 +294,23 @@ def test_a_pocket_leaves_a_wall_to_the_empty_inside(panel):
 def test_the_body_with_its_pockets_is_one_valid_part():
     part = shell.make_body(CAR)
     assert part.is_valid and len(part.solids()) == 1
+    # a tool that ran over its own start once took the whole body and left its groove
+    whole, rest = body.shape(CAR).bounding_box().size, part.bounding_box().size
+    assert (rest.X, rest.Y, rest.Z) == pytest.approx((whole.X, whole.Y, whole.Z), abs=1.0)
     right = panels.pocket(CAR, SIDE)
     assert (part & right).volume == pytest.approx(0, abs=1e-3)
     assert (part & right.mirror(Plane.XZ)).volume == pytest.approx(0, abs=1e-3)
+
+
+def test_every_gap_is_really_in_the_body():
+    # joining the tools once lost half of the line round the trunk, without an error
+    part = shell.make_body(CAR)
+    for seam in CAR.seams:
+        for a, b in np.array(seam.points, float)[1:-1] / CAR.scale:
+            at, out = seams.on_skin(CAR, seam, a, b)
+            x, y, z = at - 0.25 * seams.WIDE * out  # half-way to the bottom of the groove
+            assert not part.is_inside((x, y, z)), (seam.name, a, b)
+            assert part.is_inside((x, -y, z)) == (seam.side == "right"), (seam.name, a, b)
 
 
 def test_unroll_keeps_a_cylinder_and_reports_a_sphere():
