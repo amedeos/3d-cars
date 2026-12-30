@@ -64,7 +64,7 @@ def stations() -> np.ndarray:
 
 @cache
 def grid(car: Car) -> np.ndarray:
-    """The skin as points (printed mm), from the right side over the roof to the left side."""
+    """The skin as points (printed mm), from the left side over the roof to the right side."""
     rows = []
     for u in stations():
         half = section(np.array([line(u) for line in lines(car)]))

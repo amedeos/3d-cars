@@ -59,7 +59,7 @@ def make_lip(car: Car) -> Solid:
 
 
 def _plan(points, car: Car) -> Polygon:
-    """A smooth outline in the top view through the points of its left half (printed mm)."""
+    """A smooth outline in the top view through the points of its right half (printed mm)."""
     half = [tuple(car.mm(v) for v in p) for p in points]
     ring = np.array([*half, *((x, -y) for x, y in half[::-1] if y > 0), half[0]])
     along = np.r_[0, np.cumsum(np.hypot(*np.diff(ring, axis=0).T))]

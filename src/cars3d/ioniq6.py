@@ -14,7 +14,7 @@ near both ends, and everything between two lines, come from Hyundai's three-quar
 
 from .car import Band, Bar, Car, Lamp, Lip, Mirror, Panel, Wing
 
-# One row per station, real mm: x, then the lines of the left side from the roof to the sill:
+# One row per station, real mm: x, then the lines of the right side from the roof to the sill:
 # z on the centre line; y, z of the edge of the roof or the windscreen; of the top of the side
 # windows (the rail); of the beltline and the fender crest; of the widest point; of the lower
 # side; of the bottom corner.

@@ -19,8 +19,8 @@ def _panes(car: Car, panels: tuple[Panel, ...]) -> list[Item]:
     out = []
     for panel in panels:
         if panel.pair:
-            out += [Item(f"{panel.name}_left", pane(car, panel)),
-                    Item(f"{panel.name}_right", pane(car, panel, right=True))]
+            out += [Item(f"{panel.name}_right", pane(car, panel)),
+                    Item(f"{panel.name}_left", pane(car, panel, left=True))]
         else:
             out.append(Item(panel.name, pane(car, panel)))
     return out
@@ -50,12 +50,12 @@ def plates(car: Car) -> list[Plate]:
     if mirror.fits(car):  # the arm is the same on both sides, turned over
         plate = mirror.make_glass(car)
         glass += [Item("mirror_arm", mirror.make_arm(car), copies=2),
-                  Item("mirror_glass_left", plate),
-                  Item("mirror_glass_right", plate.mirror(Plane.YZ))]
+                  Item("mirror_glass_right", plate),
+                  Item("mirror_glass_left", plate.mirror(Plane.YZ))]
         housing = mirror.make_housing(car)
         mirrors = [Plate(f"mirrors_{colour}", colour,
-                         (Item("mirror_left", housing),
-                          Item("mirror_right", housing.mirror(Plane.YZ))), profile=FINE)]
+                         (Item("mirror_right", housing),
+                          Item("mirror_left", housing.mirror(Plane.YZ))), profile=FINE)]
     lamps = [Plate(f"{lamp.name}_{lamp.colour}", lamp.colour,
                    tuple(_panes(car, (backing(car, lamp),))), ironing=True)
              for lamp in car.lamps if lamp in used(car) and lights(car, lamp)]

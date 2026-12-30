@@ -94,7 +94,7 @@ uv run cars3d render [--scale N]    # PNG previews
 | `tools/trace_views.py` | Compares the model's lines with Hyundai's drawings in `refs/` (its docstring says how to get them) |
 | `tests/` | pytest suite. Keep it green. `test_slicer.py` uses a fake PrusaSlicer |
 
-**Frame:** x from the nose (0) to the tail, y from the right side (< 0) to the left side (> 0), z up from the ground (0). The car is symmetric about y = 0.
+**Frame:** x from the nose (0) to the tail, y from the left side (< 0) to the right side (> 0), z up from the ground (0). Left and right are those of the driver. The numbers of the car describe the right half, and the car is symmetric about y = 0. (At first the two sides had each other's names: with the nose at the left and z up, y points to the right side.)
 
 ## Checks after any change
 
@@ -133,7 +133,7 @@ uv run cars3d render [--scale N]    # PNG previews
 
 - **Every piece of trim, and every headlight, is a strip between two edges** (`Band`): the sills, the grille, the side vents, the front lip, the rear cladding. It is 0.4 mm thick, two layers, so that it bends round the corners: at the sharpest one, at the tail, with a radius of about 9 mm, its faces stretch by 2.3 %.
 - **A strip stands out of the body by one layer** (`PROUD`, 0.2 mm), as on the real car. So the layer that shows lies above the pocket, and only the one under it has to clear the sloping edge. No layer reaches more than half a line over the next one: an earlier strip had up to 0.56 mm of its visible edge in the air.
-- **The strip and its pocket share their stations** (`edges()`), chosen on the left half and mirrored. When each had its own, they differed by 0.13 mm on the side vent, and the nose was lopsided.
+- **The strip and its pocket share their stations** (`edges()`), chosen on the right half and mirrored. When each had its own, they differed by 0.13 mm on the side vent, and the nose was lopsided.
 - **The tool that cuts a strip's pocket joins upright sections with straight faces.** Smooth faces swung to and fro near the flat tail, and at 1:18 and 1:22 the pocket fell apart. A tool of flat triangles, as for the windows, was slow, and its booleans failed.
 - **A strip that is too narrow at a small scale is left out** (`fits()`, `used()`): every layer must be as wide as a line. `cars3d list` names it. At 1:36 all of them are there, at 1:43 the sensor bar and the front lip are not.
 - **Check a flat strip against the points that `unroll()` laid flat,** not against its own interpolation: an edge with teeth of 0.13 mm passed a test that used the same function twice.
