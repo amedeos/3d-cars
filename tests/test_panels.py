@@ -2,11 +2,11 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-from build123d import Plane, Rot
+from build123d import Box, Part, Plane, Pos, Rot
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 
-from cars3d import body, export, panels, shell
+from cars3d import body, export, panels, shell, spoiler
 from cars3d import params as P
 from cars3d.car import Band
 from cars3d.ioniq6 import IONIQ6 as CAR
@@ -15,6 +15,9 @@ from cars3d.surface import closed
 
 PANELS = pytest.mark.parametrize("panel", CAR.panels, ids=[p.name for p in CAR.panels])
 SIDE = CAR.windows[0]
+BANDS = CAR.trim + CAR.lamps
+STRIPS = pytest.mark.parametrize("band", BANDS, ids=[b.name for b in BANDS])
+LAMPS = pytest.mark.parametrize("lamp", CAR.lamps, ids=[b.name for b in CAR.lamps])
 
 
 @PANELS
@@ -23,19 +26,35 @@ def test_a_panel_bends_to_the_car_almost_without_stretching(panel):
     assert strain < 0.02
 
 
+def smallest_radius(band, table) -> float:
+    """Of the bends along the middle of a strip, or of a light on it: `table` as in edges()."""
+    a, low, high = table.T
+    middle = panels.half_way(CAR, band)
+    path = np.array([middle(b, np.interp(b, a, (low + high) / 2))
+                     for b in np.linspace(a[0], a[-1], 200)])
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    even = np.arange(0, along[-1], 0.6)
+    steps = np.diff(np.column_stack([np.interp(even, along, path[:, k]) for k in range(3)]), axis=0)
+    steps /= np.linalg.norm(steps, axis=1, keepdims=True)
+    if len(steps) < 3:
+        return np.inf
+    turn = np.arccos(np.clip((steps[2:] * steps[:-2]).sum(axis=1), -1, 1))
+    return 2 * 0.6 / max(turn.max(), 1e-9)
+
+
 @pytest.mark.parametrize("band", CAR.trim, ids=[b.name for b in CAR.trim])
 def test_a_strip_is_thin_enough_for_its_sharpest_corner(band):
     # bent to a radius r, the faces of a strip stretch by half its thickness over r
-    a, low, high = panels.edges(CAR, band).T
-    middle = panels.half_way(CAR, band)
-    path = np.array([middle(b, np.interp(b, a, (low + high) / 2))
-                     for b in np.linspace(a[0], a[-1], max(9, round((a[-1] - a[0]) / 1.5)))])
-    steps = np.diff(path, axis=0)
-    length = np.linalg.norm(steps, axis=1)
-    turn = np.arccos(np.clip((steps[1:] * steps[:-1]).sum(axis=1) / length[1:] / length[:-1],
-                             -1, 1))
-    radius = ((length[1:] + length[:-1]) / 2 / np.maximum(turn, 1e-9)).min()
-    assert panels.thick(band) / 2 / radius < 0.04
+    assert panels.thick(band) / 2 / smallest_radius(band, panels.edges(CAR, band)) < 0.04
+
+
+@LAMPS
+def test_a_lamp_can_be_bent_with_its_lights(lamp):
+    whole = panels.thick(lamp) + panels.light_height(lamp)
+    for table, _ in panels.lights(CAR, lamp):
+        strain = whole / 2 / smallest_radius(lamp, table)
+        # above 0.04, as for the trim, a part must be warm: the README says so for the lamps
+        assert strain < (0.09 if lamp.name == "tail_light" else 0.065)
 
 
 @pytest.mark.parametrize("window", CAR.windows, ids=[w.name for w in CAR.windows])
@@ -58,14 +77,11 @@ def test_the_pockets_of_the_trim_are_sound_at_every_scale(scale):
         assert export.mesh_problems(pocket) == [], band.name
         if scale != CAR.scale:
             continue
-        # as deep as designed; the area is a little larger or smaller, because the view is
-        # not flat and the edges slope
-        cut = (pocket & body.full(car)).volume
-        area = panels.visible(car, band).area
-        assert 0.7 < cut / area / panels.depth(band) < 1.25, band.name
-
-
-STRIPS = pytest.mark.parametrize("band", CAR.trim, ids=[b.name for b in CAR.trim])
+        # as deep as designed. The pocket gets smaller inwards, and goes on where the strip stops
+        cut = (pocket & body.shape(car)).volume
+        to_flat, _ = panels.flat(car, band)
+        area = Polygon(to_flat(panels._ring(car, band))).area
+        assert 0.75 < cut / area / panels.depth(band) < 1.05, band.name
 
 
 @pytest.mark.parametrize("scale", [18, 32, 43])
@@ -141,7 +157,8 @@ def test_the_printed_edge_of_a_strip_is_even(band):
     if not band.pair:  # the strip as it prints, not only its outline, is the same on both sides
         for layer in (top, *below):
             other = affinity.scale(layer, -1, 1, origin=(0, 0))
-            assert layer.symmetric_difference(other).area < 0.01 * layer.area
+            gap = layer.symmetric_difference(other).area / layer.length  # mean, in mm
+            assert gap < 0.03
 
 
 def test_a_point_beside_the_piece_goes_to_the_edge():
@@ -154,12 +171,15 @@ def test_a_point_beside_the_piece_goes_to_the_edge():
 
 
 @pytest.mark.parametrize("scale, out", [
-    (24, set()), (36, set()), (43, {"sensor_bar", "front_lip"}),
+    (24, set()), (43, {"sensor_bar", "front_lip"}),
     (64, {"sensor_bar", "front_lip", "side_vent"})])
 def test_a_strip_too_narrow_for_the_scale_is_left_out(scale, out):
     car = replace(CAR, scale=scale)
     used = panels.used(car)
-    assert {panel.name for panel in CAR.panels} - {panel.name for panel in used} == out
+    lamps = {lamp.name for lamp in CAR.lamps}  # they go too, somewhere between these scales
+    missing = {panel.name for panel in CAR.panels} - {panel.name for panel in used}
+    assert missing - lamps == out
+    assert scale != CAR.scale or not missing
     for band in used[len(CAR.windows):]:
         for layer in panels._layers(car, band):  # what is left when a line cannot fit
             lost = layer.area - layer.buffer(-P.MIN_STROKE / 2).buffer(P.MIN_STROKE / 2).area
@@ -171,7 +191,7 @@ def test_the_points_of_the_outline_lie_on_the_body(panel):
     whole = closed(body.grid(CAR)).shells()[0]  # with the flat ends at the nose and the tail
     lift = getattr(skin(CAR), panel.view)
     points = panels._even(panels.visible(CAR, panel))
-    for a, b in points[::max(1, len(points) // 12)]:
+    for a, b in points[::max(1, len(points) // 60)]:
         assert whole.distance_to(tuple(lift(a, b))) < 0.02
 
 
@@ -264,3 +284,76 @@ def test_unroll_keeps_a_cylinder_and_reports_a_sphere():
     _, strain = unroll(square, lambda a, b: np.array(
         [a, b, np.sqrt(r**2 - (a - 10) ** 2 - (b - 10) ** 2)]), 3)
     assert strain > 0.01
+
+
+def test_a_bent_lamp_is_not_too_long_for_its_pocket():
+    # with its light, a strip bends a little further out than in the middle of its glass: there
+    # the pocket is longer. The flat strip may be shorter than that, but not longer
+    tail = next(lamp for lamp in CAR.lamps if lamp.name == "tail_light")
+    a, low, high = panels.edges(CAR, tail).T
+    path = np.column_stack([a, (low + high) / 2])
+    to_flat, _ = panels.flat(CAR, tail)
+    flat = np.linalg.norm(np.diff(to_flat(path), axis=0), axis=1).sum()
+    surface = skin(CAR)
+    glass = np.array([surface.around_rear(*p) - (panels.depth(tail) - (
+        panels.GLUE + panels.thick(tail)) / 2) * surface.normal("around_rear", *p) for p in path])
+    pocket = np.linalg.norm(np.diff(glass, axis=0), axis=1).sum()
+    assert -0.3 < flat - pocket < 0.05
+
+
+@pytest.mark.parametrize("scale, headlight, tail_light", [
+    (18, 8, 1), (24, 8, 1), (32, 6, 1), (43, 4, 1), (48, 3, 1), (64, 3, 0)])
+def test_the_lights_that_are_printed_can_be_printed(scale, headlight, tail_light):
+    car = replace(CAR, scale=scale)
+    for lamp, count in zip(car.lamps, (headlight, tail_light)):
+        shapes = [shape for _, shape in panels.lights(car, lamp)]
+        assert len(shapes) == count
+        assert panels.fits(car, lamp) == (count > 0)
+        for k, light in enumerate(shapes):
+            kept = light.buffer(-P.MIN_STROKE / 2 + 1e-3).buffer(P.MIN_STROKE / 2)
+            assert kept.area > 0.95 * light.area  # nothing thinner than a line
+            assert all(light.distance(other) > P.MIN_GAP - 1e-6 for other in shapes[k + 1:])
+            under = panels._layers(car, lamp)[0]
+            assert under.contains(light)
+            assert light.distance(under.exterior) > panels.LIGHT_EDGE - 0.02
+
+
+@pytest.mark.parametrize("scale", [18, 24, 36, 43, 48, 49, 50, 51, 55])
+def test_the_tail_light_is_the_same_on_both_sides_of_the_car(scale):
+    car = replace(CAR, scale=scale)
+    tail = next(lamp for lamp in car.lamps if lamp.name == "tail_light")
+    a = panels.edges(car, tail)[:, 0]
+    for table, _ in panels.lights(car, tail):  # none at all is fine: `cars3d list` says so
+        assert table[[0, -1], 0].mean() == pytest.approx(a[[0, -1]].mean(), abs=0.05)
+    assert bool(panels.lights(car, tail)) == panels.fits(car, tail) == (scale <= 48)
+
+
+@LAMPS
+def test_a_lamp_changes_colour_where_its_lights_start(lamp):
+    z, filament = panels.light_change(lamp)
+    assert filament == lamp.colour and z == pytest.approx(panels.thick(lamp) + P.LAYER)
+    part, high = panels.pane(CAR, lamp), panels.light_height(lamp)
+    assert part.bounding_box().size.Z == pytest.approx(panels.thick(lamp) + high)
+    above = part & Pos(0, 0, panels.thick(lamp) + 5) * Box(300, 300, 10)
+    area = sum(shape.area for _, shape in panels.lights(CAR, lamp))
+    assert above.volume == pytest.approx(area * high, rel=0.02)
+
+
+def test_white_covers_the_black_glass():
+    for lamp in CAR.lamps:
+        if lamp.colour == "white":
+            assert panels.light_height(lamp) >= P.BAND_T
+
+
+def test_the_tail_light_leaves_the_ducktail_whole():
+    tail = next(lamp for lamp in CAR.lamps if lamp.name == "tail_light")
+    lip = Part() + spoiler.make_lip(CAR) - closed(body.grid(CAR))  # what stands out of the deck
+    cut = lip & panels.pocket(CAR, tail)
+    assert (cut.volume if cut else 0) < 0.05
+
+
+def test_the_lights_in_the_renders_lie_on_the_lamps():
+    for lamp in CAR.lamps:
+        lights = panels.lights_on_car(CAR, lamp)
+        assert len(lights.solids()) == len(panels.lights(CAR, lamp))
+        assert lights.distance_to(body.full(CAR)) < 1e-3

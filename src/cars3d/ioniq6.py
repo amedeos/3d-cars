@@ -12,7 +12,7 @@ compares the model with the drawings. No drawing shows the front or the rear, so
 near both ends, and everything between two lines, come from Hyundai's three-quarter photos.
 """
 
-from .car import Band, Car, Lip, Panel, Wing
+from .car import Band, Car, Lamp, Lip, Panel, Wing
 
 # One row per station, real mm: x, then the lines of the left side from the roof to the sill:
 # z on the centre line; y, z of the edge of the roof or the windscreen; of the top of the side
@@ -115,6 +115,29 @@ TRIM = (
          upper=((4855, 605), (4790, 600), (4700, 575), (4530, 548), (4150, 527)), draft=62),
 )
 
+# The lamps. Their outlines come from the side view, the lights in them from the photos: two
+# projectors over two rows of pixels in front, one red line across the whole tail behind. At
+# 1:24 a pixel is smaller than a line of the nozzle, so a group of them is one dash. The fender has
+# a corner at half the length of a headlight, with a radius of 4 to 7 mm: no light crosses the
+# sharpest part of it.
+# White needs 0.8 mm to cover black. Red stays at 0.4 mm: it has to bend round the corners of
+# the tail, and an unlit lamp is dark red. The upper
+# edge of a headlight is about 10 mm (real) too low: higher up, the fender bends in two
+# directions, and the flat lamp would have to stretch by 2.8 % instead of 1.0 %.
+LAMPS = (
+    Lamp("headlight", "around_front",
+         lower=((150, 668), (200, 666), (300, 682), (350, 705), (450, 762), (560, 804)),
+         upper=((150, 692), (200, 730), (250, 770), (300, 794), (400, 815), (560, 826)),
+         pair=True, draft=35, colour="white", light_layers=4,
+         lit=((0.33, 0.58, 0.42, 0.78), (0.62, 0.58, 0.70, 0.80),
+              (0.13, 0.14, 0.29, 0.24), (0.325, 0.14, 0.475, 0.24), (0.59, 0.14, 0.69, 0.24),
+              (0.16, 0.36, 0.29, 0.46), (0.325, 0.36, 0.475, 0.46), (0.59, 0.36, 0.71, 0.46))),
+    Lamp("tail_light", "around_rear",
+         lower=((4855, 779), (4720, 778), (4650, 770), (4500, 752), (4350, 738), (4300, 734)),
+         upper=((4855, 843), (4700, 845), (4650, 842), (4500, 810), (4350, 770), (4300, 758)),
+         draft=35, colour="red", lit=((0.13, 0.36, 0.87, 0.62),)),
+)
+
 # The two spoilers. Plan and heights come from the same drawings; how they curve across the
 # car comes from the photos, so that is less exact.
 DUCKTAIL = Lip(
@@ -144,6 +167,7 @@ IONIQ6 = Car(
     lines=LINES,
     windows=WINDOWS,
     trim=TRIM,
+    lamps=LAMPS,
     lip=DUCKTAIL,
     wing=WING,
     arches=((850, 355, 415), (3800, 340, 415)),

@@ -4,7 +4,7 @@ Parametric scale models of real cars, printed as separate parts in their real co
 
 The first car is a **Hyundai Ioniq 6, model year 2023, in Nocturne Gray Metallic, at 1:24** (202 mm long).
 
-**Status: work in progress.** The body, the windows, the spoilers, the black trim and the wheels are there. The mirrors and the lights come next, and they will change the body. Do not print it yet.
+**Status: work in progress.** The body, the windows, the spoilers, the black trim, the wheels and the lamps are there. The mirrors and small details come next, and they will change the body. Do not print it yet.
 
 ## Requirements and commands
 
@@ -31,7 +31,7 @@ Write the two values into `HUB_CLR` in `src/cars3d/wheels.py` and `BEARING_CLR` 
 
 ## The wheels and the chassis
 
-`running_gear_black` holds the chassis, two axles and four tyres (1 h 32 min, 37 g). `rims_black_grey` holds the four rims: black, with one change to grey for the spokes (34 min, 9 g).
+`running_gear_black` holds the chassis, two axles and four tyres (1 h 32 min, 37 g). `rims_black_grey` holds the four rims: black, with one change to grey for the spokes (47 min, 9 g).
 
 1. Glue each rim into a tyre from behind, until its flange stops.
 2. Push the axles through the bearings of the chassis.
@@ -59,6 +59,14 @@ The wing goes on the step behind the rear window, with its straighter long edge 
 `trim_black` holds eight strips in black **Prusament PETG**, only 0.4 mm thick: two sills, the sensor bar across the nose, the grille, two side vents, the front lip and the cladding of the rear bumper. It takes 30 minutes and 1 g.
 
 They print flat, with the smooth face on top, and go into their pockets like the windows, but stand out by 0.2 mm, like the trim of the real car. The sensor bar, the front lip and the rear cladding bend round the corners of the car: glue the middle first, let it hold, and then work towards the ends. If a strip springs back, warm it for a few seconds with a hair dryer.
+
+## The lamps
+
+`headlight_black_white` holds both headlights, and `tail_light_black_red` the light bar across the tail. Each takes 3 minutes and less than 1 g, with one colour change: black glass first, then the lights. They go into their pockets like the black trim.
+
+The two headlights are not the same: the long, thin tip points to the rear, along the fender.
+
+**Warm all three lamps before you bend them.** Their lights make them twice to three times as thick as the trim, and they lie on corners with a radius of 5 to 10 mm. Hold a lamp in hot water (80 to 90 °C) for a few seconds, or in front of a hair dryer. Bend it with the lights outwards: a headlight on the car itself, in its pocket, the tail light over a pen. Let it cool down in shape, and only then glue it. If one breaks, print it again: a plate takes 3 minutes.
 
 ## License and trademarks
 

@@ -60,30 +60,44 @@ class Skin:
     @lru_cache(maxsize=20000)  # noqa: B019  (there is one Skin for each car)
     def _polar(self, view: str, z: float) -> tuple[np.ndarray, np.ndarray]:
         """The outline of the car at the height z, from the centre line at the nose or at the
-        tail to the flank: angle about the axis, and distance from it."""
+        tail to the flank: the angles of its points about the axis, and the points (n, 2) as
+        seen from the axis, ahead and to the side."""
         k = int(np.clip(np.searchsorted(self.heights, z) - 1, 0, len(self.heights) - 2))
         t = (z - self.heights[k]) / (self.heights[k + 1] - self.heights[k])
-        there = self.tops >= z  # the other stations are lower than z
+        order = slice(None) if view == "around_front" else slice(None, None, -1)
+        tops, xs = self.tops[order], self.x[order]  # from the end of the car inwards
+        first = int((tops >= z).argmax())  # the stations before it are lower than z
+        there = np.arange(len(xs))[order][first:]
+        there = there[self.tops[there] >= z]
         x = self.x[there]
-        y = ((1 - t) * self.widths[there, k] + t * self.widths[there, k + 1])
-        ahead = x - self.axis[view]
-        if view == "around_front":
-            ahead = -ahead
-        else:
-            y, ahead = y[::-1], ahead[::-1]
+        y = (1 - t) * self.widths[there, k] + t * self.widths[there, k + 1]
+        if first > 0:
+            # the outline starts between two stations, where the centre line is z high, and gets
+            # wide at once: follow it in small steps
+            back = (z - tops[first - 1]) / (tops[first] - tops[first - 1])
+            steps = xs[first - 1] + (xs[first] - xs[first - 1]) * np.linspace(back, 1, 25)[:-1]
+            wide = [0.0, *(float(np.interp(-z, -zs, ys)) for ys, zs in
+                           (self._section(step) for step in steps[1:]))]
+            x, y = np.r_[steps, x], np.r_[wide, y]
+        ahead = (x - self.axis[view]) * (-1 if view == "around_front" else 1)
         near = ahead > -2 * self.radius
-        y, ahead = y[near], ahead[near]
-        # the end of the car is flat: from the centre line, in steps so small that the distance
-        # from the axis may be interpolated between them
-        flat = np.linspace(0, y[0], 60, endpoint=False)
-        y, ahead = np.r_[flat, y], np.r_[np.full(60, ahead[0]), ahead]
-        return np.arctan2(y, ahead), np.hypot(y, ahead)
+        # the end of the car is flat: start on the centre line
+        points = np.column_stack([np.r_[ahead[0], ahead[near]], np.r_[0.0, y[near]]])
+        return np.arctan2(points[:, 1], points[:, 0]), points
 
     def _around(self, view: str, a: float, z: float) -> np.ndarray:
-        angle = a / self.radius
-        r = np.interp(abs(angle), *self._polar(view, z))
+        angle = abs(a) / self.radius
+        angles, points = self._polar(view, z)
+        # where the ray from the axis meets the straight line between two points. (Between
+        # angles and distances, a straight line is a curve: the tail light was 0.8 mm off.)
+        k = int(np.clip(np.searchsorted(angles, angle, side="right") - 1, 0, len(angles) - 2))
+        (x0, y0), (dx, dy) = points[k], points[k + 1] - points[k]
+        ray = np.array([np.cos(angle), np.sin(angle)])
+        across = ray[0] * dy - ray[1] * dx
+        r = (x0 * dy - y0 * dx) / across if abs(across) > 1e-12 else np.hypot(x0, y0)
         forward = -1 if view == "around_front" else 1
-        return np.array([self.axis[view] + forward * r * np.cos(angle), r * np.sin(angle), z])
+        return np.array([self.axis[view] + forward * r * ray[0],
+                         np.copysign(r * ray[1], a), z])
 
     def around_front(self, a: float, z: float) -> np.ndarray:
         return self._around("around_front", a, z)
@@ -160,6 +174,11 @@ def unroll(outline: np.ndarray, lift, spacing: float):
     long = length > 0.25 * spacing
     strain = np.abs(result.fun[long]) / length[long]
     laid, count = result.x.reshape(n, 2), len(outline)
+    # distances do not fix where the piece lies: turn it back onto its place in the view, so that
+    # a piece with two equal halves lies straight
+    here, there = laid - laid.mean(axis=0), flat - flat.mean(axis=0)
+    u, _, v = np.linalg.svd(here.T @ there)
+    laid = here @ u @ np.diag([1, np.sign(np.linalg.det(u @ v))]) @ v + flat.mean(axis=0)
     inside = LinearNDInterpolator(flat, laid)
 
     def to_flat(points: np.ndarray) -> np.ndarray:

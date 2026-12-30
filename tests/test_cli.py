@@ -41,8 +41,9 @@ def test_the_views_show_the_whole_car():
     items = render.car_items(IONIQ6)
     pairs = sum(1 + panel.pair for panel in IONIQ6.panels)
     # the body, the chassis, the wing and the panels; two axles; and of each wheel the tyre, the
-    # black and the grey part of its rim
-    assert len(items) == 3 + pairs + 2 + 4 * 3
+    # black and the grey part of its rim. A lamp is two parts: the glass and its lights
+    lights = sum(1 + lamp.pair for lamp in IONIQ6.lamps)
+    assert len(items) == 3 + pairs + lights + 2 + 4 * 3
     assert all(part.volume > 1 for part, _ in items)
 
 

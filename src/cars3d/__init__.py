@@ -37,7 +37,7 @@ def _run(command: str, car) -> int:
         from . import wheels
         from .filaments import SHELF
         from .kit import plates
-        from .panels import fits
+        from .panels import fits, lights
 
         print(f"{car.title}, 1:{car.scale:g}, {car.mm(car.length):.0f} mm long")
         used = []
@@ -52,6 +52,10 @@ def _run(command: str, car) -> int:
             missing += ["wheels", "chassis"]
         if missing:
             print(f"left out, too small to print at 1:{car.scale:g}: {', '.join(missing)}")
+        for lamp in car.lamps:
+            if fits(car, lamp) and len(lights(car, lamp)) < len(lamp.lit):
+                print(f"{lamp.name}: only {len(lights(car, lamp))} of its {len(lamp.lit)} lights "
+                      f"can be printed at 1:{car.scale:g}")
         buy = sorted(set(used) - set(SHELF))
         print(f"to buy: {', '.join(buy) or 'nothing'}")
         return 0

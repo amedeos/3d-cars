@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .car import Car
+from .car import Car, Lamp
 from .filaments import rgb
 from .params import OUT
 
@@ -259,7 +259,7 @@ def car_items(car: Car) -> list:
     from build123d import Plane
 
     from . import chassis, wheels
-    from .panels import fitted, used
+    from .panels import fitted, lights_on_car, used
     from .shell import make_body
     from .spoiler import fitted as fitted_wing
 
@@ -267,9 +267,12 @@ def car_items(car: Car) -> list:
     if wheels.fits(car):
         items += [(chassis.on_car(car), "black"), *wheels.on_car(car)]
     for panel in used(car):
-        items.append((fitted(car, panel), "black"))
+        parts = [(fitted(car, panel), "black")]
+        if isinstance(panel, Lamp):
+            parts.append((lights_on_car(car, panel), panel.colour))
+        items += parts
         if panel.pair:
-            items.append((fitted(car, panel).mirror(Plane.XZ), "black"))
+            items += [(part.mirror(Plane.XZ), colour) for part, colour in parts]
     if car.wing:
         items.append((fitted_wing(car), "black"))
     return items
