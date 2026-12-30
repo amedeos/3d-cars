@@ -258,8 +258,8 @@ def car_items(car: Car) -> list:
     """(solid, filament) of every part, in its place on the car."""
     from build123d import Plane
 
-    from . import chassis, wheels
-    from .panels import fitted, lights_on_car, used
+    from . import bar, chassis, wheels
+    from .panels import fitted, lights, lights_on_car, used
     from .shell import make_body
     from .spoiler import fitted as fitted_wing
 
@@ -268,11 +268,13 @@ def car_items(car: Car) -> list:
         items += [(chassis.on_car(car), "black"), *wheels.on_car(car)]
     for panel in used(car):
         parts = [(fitted(car, panel), "black")]
-        if isinstance(panel, Lamp):
+        if isinstance(panel, Lamp) and lights(car, panel):
             parts.append((lights_on_car(car, panel), panel.colour))
         items += parts
         if panel.pair:
             items += [(part.mirror(Plane.XZ), colour) for part, colour in parts]
+    if car.bar and bar.fits(car):
+        items += bar.on_car(car)
     if car.wing:
         items.append((fitted_wing(car), "black"))
     return items

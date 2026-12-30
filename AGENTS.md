@@ -42,7 +42,8 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 ## Design rules
 
 - **Real sizes scale, printing sizes do not.** The shape of the car is in real millimetres and goes through the scale. Wall thicknesses, clearances, grooves and layer heights are in printed millimetres.
-- **Colours by part.** Use an M600 only on small, nearly flat parts that print face up (the rims, the headlights, the rear light bar). On the body it would draw horizontal stripes.
+- **Assembly must be simple** (the owner's rule, 30 December 2026). No step may need heat, force or special skill. First choice: a part prints in its real shape and drops into place, if it can stand on the bed without support. Second choice: split it into simple pieces. A flat piece may bend only if it bends cold: its faces stretch by 4 % at most.
+- **Colours by part.** Use an M600 only on small parts: nearly flat ones that print face up (the rims), or ones where a level line of colour is the design (the light bar). On the body it would draw horizontal stripes.
 - **The slicer grid.** Every flat horizontal face lies on a layer boundary. Walls are a whole number of lines. Raised details are at least 85 % of a line wide, and grooves at least one line.
 - **No supports.** The proof is a second slice with automatic supports turned on: it must create none. A part that the owner has excepted lists its overhangs in `Item.supports`: the supports must reach each of them, and neither they nor the probe may put any outside the zones. Do not add an overhang without asking.
 - **Do the difficult geometry before OCCT**, in numpy or shapely. The inside of a shell comes from the same function as the outside, with the wall taken off, not from an OCCT offset.
@@ -55,7 +56,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 ```sh
 uv sync
 uv run ruff check
-uv run pytest                       # ~2 min. Not with pytest-xdist: every worker starts many threads, and it takes longer
+uv run pytest                       # ~4 min. Not with pytest-xdist: every worker starts many threads, and it takes longer
 uv run cars3d list                  # the plates and the filaments to buy
 uv run cars3d export [--scale N]    # STL files and 3MF plates; exit 1 if a part has a problem
 uv run cars3d slice [--scale N]     # optional, PrusaSlicer CLI: checks, and plates become projects
@@ -72,12 +73,13 @@ uv run cars3d render [--scale N]    # PNG previews
 |---|---|
 | `src/cars3d/params.py` | Printed millimetres that never scale: the layer grid (`LAYER`, `layers()`, `layer_top()`, `snap_up()`, `on_grid()`), line widths (`lines()`, `MIN_STROKE`, `MIN_GAP`), the bed, `OUT` |
 | `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
-| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Panel`, a window drawn as an outline; `Band`, a strip of trim between two edges; `Lip` and `Wing`, the spoilers |
-| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `LAMPS`, `DUCKTAIL`, `WING` |
+| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Panel`, a window drawn as an outline; `Band`, a strip of trim between two edges; `Lamp`, a strip with windows; `Bar`, the light bar; `Lip` and `Wing`, the spoilers |
+| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `LAMPS`, `LIGHT_BAR`, `DUCKTAIL`, `WING` |
 | `body.py` | From `Car.lines` to a solid: smoothing splines along the car (`lines()`), sections (`section()`), the skin as points (`grid()`), `full()` (no wheel arches), `shape()` (with them) |
 | `surface.py` | One bicubic surface through a grid (`bicubic()`, the only function that uses the CAD kernel directly), the solid under it (`closed()`), the grid moved inwards for a shell (`inside()`) |
 | `skin.py` | Finds points of a view on the surface (`Skin.from_side()`, `from_top()`, and `around_front()` and `around_rear()` for strips that bend round the nose and the tail), and lays a piece of the surface flat (`unroll()`, which also returns the strain) |
-| `panels.py` | The thin black parts, windows and trim: `outline()`, `visible()` (where the body has a skin), the pocket in the body (`pocket()`, `pockets()`), the flat part as it prints (`pane()`), and the part in its place for the renders (`fitted()`) |
+| `panels.py` | The thin black parts, windows and trim: `outline()`, `visible()` (where the body has a skin), the pocket in the body (`pocket()`, `pockets()`), the flat part as it prints (`pane()`), and the part in its place for the renders (`fitted()`); for a lamp, the windows (`lights()`) and the white piece (`backing()`) |
+| `bar.py` | The light bar across the tail, which prints standing and curved: its layers (`layers()`), its colours (`changes()`), the part (`make_bar()`), its pocket, and `on_car()` for the renders |
 | `spoiler.py` | The ducktail (`make_lip()`, joined to the body in `body.full()`), and the wing: a flat plate (`make_wing()`) on a seat of the body (`make_seat()`); `fitted()` for the renders |
 | `wheels.py` | Tyres, rims (`spokes()`, one fifth of the rim as numbers; black, then grey after one M600), axles; `on_car()` for the renders |
 | `chassis.py` | The floor with the bearings of the axles, the slots for the axles in the body (`tunnels()`), and the fit gauge |
@@ -128,7 +130,7 @@ uv run cars3d render [--scale N]    # PNG previews
 
 ## How the trim is built
 
-- **Every piece of trim, and every lamp, is a strip between two edges** (`Band`): the sills, the sensor bar, the grille, the side vents, the front lip, the rear cladding. It is 0.4 mm thick, two layers, so that it bends round the corners: at the sharpest one, at the tail, with a radius of about 9 mm, its faces stretch by 2.3 %.
+- **Every piece of trim, and every headlight, is a strip between two edges** (`Band`): the sills, the sensor bar, the grille, the side vents, the front lip, the rear cladding. It is 0.4 mm thick, two layers, so that it bends round the corners: at the sharpest one, at the tail, with a radius of about 9 mm, its faces stretch by 2.3 %.
 - **A strip stands out of the body by one layer** (`PROUD`, 0.2 mm), as on the real car. So the layer that shows lies above the pocket, and only the one under it has to clear the sloping edge. No layer reaches more than half a line over the next one: an earlier strip had up to 0.56 mm of its visible edge in the air.
 - **The strip and its pocket share their stations** (`edges()`), chosen on the left half and mirrored. When each had its own, they differed by 0.13 mm on the side vent, and the nose was lopsided.
 - **The tool that cuts a strip's pocket joins upright sections with straight faces.** Smooth faces swung to and fro near the flat tail, and at 1:18 and 1:22 the pocket fell apart. A tool of flat triangles, as for the windows, was slow, and its booleans failed.
@@ -139,9 +141,13 @@ uv run cars3d render [--scale N]    # PNG previews
 
 ## How the lamps are built
 
-- **A lamp is a strip with lights on it** (`Lamp`): two black layers like the trim, then layers of white (four: it has to cover black) or red (two: it has to bend) after one M600. `lit` gives the lights as rectangles in shares of the strip's length and height.
-- **The lights make a lamp two (red) or three times (white) as thick, and the strain of a bend grows with it.** No light of a headlight crosses the sharpest part of the fender's corner, but the dashes beside it still stretch by 5 to 6 %. The tail light crosses two corners with a radius of about 5 mm: 8 %. So the README tells the owner to warm the lamps first. The trim stays under 4 % and bends cold.
-- **On a small model, a light that would touch another one, or whose middle does not fit on the glass, is left out** (`lights()`), and `cars3d list` says how many are left. The renders show the lights that are printed, not those that are drawn.
+- **The light bar prints standing, already curved** (`Bar`, `bar.py`). A flat strip would have to bend round the corners of the tail, with a radius of 5 mm. The lower edge of the bar lies in a plane, within 2 mm (real), which leans by 6°: the bar stands on it, and every layer is a wall of two lines behind the outline of the car at its height. Its colours change with the height, so the red line is level with the bed. It goes on round the corners until it meets the upper edge.
+- **The bar is stiff, so its pocket must be exact.** Its floor is parallel to the bed, and the bar slides in along it. Its roof is at 45° across the flank. Three mistakes left up to 38 mm³ of the bar in the body while every part was valid: a missing term in the change of frame, and twice a section that stopped before the floor of the pocket. `test_bar.py` puts the bar in its place, moves it, and measures how far its face stands out.
+- **A headlight is two flat pieces that bend on their own:** black glass with windows (`Lamp`), and a white piece under it (`backing()`), 0.8 mm thick to cover the dark body. In one piece, 1.2 mm thick, it would have to be warm to bend. The glass rests on a ledge round the deeper pocket of the white piece. `lit` gives the windows as rectangles in shares of the strip's length and height.
+- **A headlight cannot print standing like the bar:** it leans back by up to 51°, and its lower edge rises by 5 mm.
+- **Measure a bend by the curvature of the skin** (`bend()` in `test_panels.py`), not by the path of a line on it: where the outline of a lamp turns, the flat piece has the same turn.
+- **A window is at least 0.5 mm wide,** and so is the glass between two of them. The white lies 0.5 mm behind the face, so a narrow window looks half dark from the side.
+- **On a small model, a window that does not fit is left out** (`lights()`), and `cars3d list` says how many are left. From about 1:43 on, the white piece does not fit either, and the headlight is plain black glass. The bar fits down to 1:64.
 - **At 1:24 a pixel is smaller than a line.** So a group of daytime running lights is one dash, and the red pixels are one line. No "IONIQ 6" letters over it: their strokes would be 0.2 mm.
 - **In the views around the car, a ray meets a straight line between two points of the outline.** An earlier version interpolated angles and distances: under the edge of the tail, where the outline gets wide at once, it was 0.8 mm off, and the tail light came out wavy. The test measures 60 points of every strip against the surface.
 - **The upper edge of the headlights is 10 mm (real) too low on purpose,** see the comment at `LAMPS`.

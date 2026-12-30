@@ -56,17 +56,20 @@ The wing goes on the step behind the rear window, with its straighter long edge 
 
 ## The black trim
 
-`trim_black` holds eight strips in black **Prusament PETG**, only 0.4 mm thick: two sills, the sensor bar across the nose, the grille, two side vents, the front lip and the cladding of the rear bumper. It takes 30 minutes and 1 g.
+`trim_black` holds eight strips in black **Prusament PETG**, only 0.4 mm thick: two sills, the sensor bar across the nose, the grille, two side vents, the front lip and the cladding of the rear bumper. The black glass of the two headlights is on this plate too (see below). It takes 32 minutes and 1 g.
 
-They print flat, with the smooth face on top, and go into their pockets like the windows, but stand out by 0.2 mm, like the trim of the real car. The sensor bar, the front lip and the rear cladding bend round the corners of the car: glue the middle first, let it hold, and then work towards the ends. If a strip springs back, warm it for a few seconds with a hair dryer.
+They print flat, with the smooth face on top, and go into their pockets like the windows, but stand out by 0.2 mm, like the trim of the real car. The sensor bar, the front lip and the rear cladding bend round the corners of the car: glue the middle first, let it hold, and then work towards the ends. Strips of masking tape hold the ends until the glue is dry.
 
 ## The lamps
 
-`headlight_black_white` holds both headlights, and `tail_light_black_red` the light bar across the tail. Each takes 3 minutes and less than 1 g, with one colour change: black glass first, then the lights. They go into their pockets like the black trim.
+**The light bar across the tail** (`tail_light_black_red`) prints standing on its lower edge, already curved like the tail: nothing to bend. The plate changes colour twice, black, red and black again, and takes 2 minutes. Slide the bar in from behind, dry first. It must go in without force and stand out by 0.2 mm. Then put a thin line of glue on the floor of the pocket and push it in again.
 
-The two headlights are not the same: the long, thin tip points to the rear, along the fender.
+**Each headlight** is two flat pieces:
 
-**Warm all three lamps before you bend them.** Their lights make them twice to three times as thick as the trim, and they lie on corners with a radius of 5 to 10 mm. Hold a lamp in hot water (80 to 90 °C) for a few seconds, or in front of a hair dryer. Bend it with the lights outwards: a headlight on the car itself, in its pocket, the tail light over a pen. Let it cool down in shape, and only then glue it. If one breaks, print it again: a plate takes 3 minutes.
+1. A small white piece from `headlight_white`, a plate of 2 minutes. Glue it into the deep part of the pocket, the smooth face outwards.
+2. The black glass with eight small windows, from `trim_black`. Glue it over the white piece, which then shows through the windows.
+
+The two sides are not the same. On the glass, the long, thin tip points to the rear, along the fender. Try each piece dry first: they are thin, and bend by hand.
 
 ## License and trademarks
 

@@ -1,9 +1,10 @@
 """Everything to print for a car: the plates, in the order in which to print them."""
 
+from . import bar
 from . import params as P
 from .car import Car, Panel
 from .chassis import gauge_axle, make_chassis, make_gauge
-from .panels import light_change, pane, used
+from .panels import backing, lights, pane, used
 from .plate import FINE, Item, Plate
 from .shell import print_pose, supports
 from .spoiler import make_wing
@@ -40,15 +41,18 @@ def _running_gear(car: Car) -> list[Plate]:
 def plates(car: Car) -> list[Plate]:
     colour = car.body_colour
     glass, trim = (_panes(car, tuple(p for p in group if p in used(car)))
-                   for group in (car.windows, car.trim))
+                   for group in (car.windows, car.trim + car.lamps))
     if car.wing:  # as thin and as smooth as the windows, and in the same black
         glass.append(Item("wing", make_wing(car)))
     thin = [Plate(name, "black", tuple(items), ironing=True)
             for name, items in (("glass_and_wing_black", glass), ("trim_black", trim)) if items]
     gear = _running_gear(car) if wheels_fit(car) else []
-    lamps = [Plate(f"{lamp.name}_black_{lamp.colour}", "black", tuple(_panes(car, (lamp,))),
-                   changes=(light_change(lamp),), ironing=True)
-             for lamp in car.lamps if lamp in used(car)]
+    lamps = [Plate(f"{lamp.name}_{lamp.colour}", lamp.colour,
+                   tuple(_panes(car, (backing(car, lamp),))), ironing=True)
+             for lamp in car.lamps if lamp in used(car) and lights(car, lamp)]
+    if car.bar and bar.fits(car):
+        lamps.append(Plate(f"{car.bar.name}_black_{car.bar.colour}", "black",
+                           (Item(car.bar.name, bar.make_bar(car)),), changes=bar.changes(car)))
     return [
         *gear,
         *thin,
