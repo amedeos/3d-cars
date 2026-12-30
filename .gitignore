@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+out/
+# reference drawings and photos: under copyright, or private
+refs/
+# secrets
+.env
+*.token

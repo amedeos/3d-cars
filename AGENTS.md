@@ -1,0 +1,77 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repository. `CLAUDE.md` is a link to this file.
+
+## Project
+
+Parametric, printable scale models of real cars, printed as separate parts in their real colours and then assembled. The first car is the owner's **Hyundai Ioniq 6, model year 2023** (the version before the facelift), in **Nocturne Gray Metallic**, at **1:24**. The Python package and command are `cars3d`. It follows the owner's earlier projects `/workspace/3d-linux` (github.com/amedeos/3d-linux) and `/workspace/3d-rh1-2027` (github.com/amedeos/3d-rh1-2027), from which `params.py`, `export.py`, `slicer.py` and `render.py` come.
+
+- **Printer:** Prusa MK4 (Input Shaper firmware) with **one extruder**: no MMU, no INDX. Colours come from separate parts, or from M600 colour changes by layer height.
+- **Slicer profile:** PrusaSlicer "Original Prusa MK4 Input Shaper 0.4 nozzle", "0.20mm STRUCTURAL @MK4IS 0.4", "Prusament PETG @PGIS". 0.2 mm layers (first layer too), 0.45 mm lines. **No supports.** A part without colour changes may use a finer profile, if the README says so.
+- **Material:** **Prusament PETG only**. The owner's filaments: black, white, red, yellow gold, green, orange, violet, grey, blue. For this car the owner also buys **Anthracite Grey** (the body). Do not add other colours or materials without asking.
+- **License:** CC BY-SA 4.0.
+
+## The car: the owner's choices (December 2026)
+
+- Scale 1:24, as a parameter. 20-inch wheels (245/40 R20). The roof in body colour (no glass roof). Conventional door mirrors, not the digital ones. Black windows, no interior. Wheels that turn.
+- The car arrives around the end of January 2027. Until then the shape comes from Hyundai's official drawings and photos. The front and the rear exist only in three-quarter views, so they are the least exact part: correct them, and the body colour, with the owner's photos after the delivery.
+
+## Reference data
+
+| Dimension | Real (mm) | 1:24 (mm) |
+|---|---|---|
+| Length / width (without mirrors) / height | 4855 / 1880 / 1495 | 202.3 / 78.3 / 62.3 |
+| Wheelbase | 2950 | 122.9 |
+| Front / rear overhang | 850 / 1055 | 35.4 / 44.0 |
+| Front / rear track, 20-inch wheels | 1630 / 1639 | 67.9 / 68.3 |
+| Ground clearance | 141 | 5.9 |
+| Tyre 245/40 R20, diameter / width | 704 / 245 | 29.3 / 10.2 |
+
+- **Sources:** Hyundai's EU press kit (January 2023) for the length, the wheelbase and the overhangs; Hyundai Australia's Specification Guide (2023) for the tracks, the clearance, the tyres and the colours of the trim.
+- **The shape:** Hyundai's rescue sheet `KMH-CE1-RSB-01-202206` (June 2022) has side, top and underside views of the right version.
+- **Never use the facelift's data** (model years 2026 and 2027): 4925 or 4935 mm long, overhangs 905 / 1070 mm. The drawings on Hyundai's current web pages show that car.
+
+## Language
+
+- Write all repository text in **English at B2/C1 level**: README, docstrings, comments, commit messages, issues and pull requests. Use clear, short sentences and common words.
+- In Markdown, write each paragraph and each list item on **one line** (no hard wraps).
+- The owner chats in Italian.
+
+## Design rules
+
+- **Real sizes scale, printing sizes do not.** The shape of the car is in real millimetres and goes through the scale. Wall thicknesses, clearances, grooves and layer heights are in printed millimetres.
+- **Colours by part.** Use an M600 only on small, nearly flat parts that print face up (the rims, the headlights, the rear light bar). On the body it would draw horizontal stripes.
+- **The slicer grid.** Every flat horizontal face lies on a layer boundary. Walls are a whole number of lines. Raised details are at least 85 % of a line wide, and grooves at least one line.
+- **No supports.** The proof is a second slice with automatic supports turned on: it must create none.
+- **Do the difficult geometry before OCCT**, in numpy or shapely. The inside of a shell comes from the same function as the outside, with the wall taken off, not from an OCCT offset.
+- **Tolerances come from a printed gauge**, not from a guess. The owner prints the gauge first.
+
+## Environment and commands
+
+- Python 3.14 (3.13 also works), [uv](https://docs.astral.sh/uv/), [build123d](https://github.com/gumyr/build123d) 0.13.
+
+## Git and GitHub
+
+- **Never work on `main`.** Every change has its own branch: `feature/<name>` for something new, `fix/<name>` for a correction. The only commit made directly on `main` is the first one, because a pull request needs a base.
+- **What an agent may do without asking:** create these branches, commit, push them, open issues and pull requests, and merge a pull request that has passed the review below. Never force-push `main` and never rewrite its history.
+- **Merge** with a merge commit, then delete the branch.
+- **Commit messages** say what changed and why. The co-author line is `Co-Authored-By: Claude Opus <noreply@anthropic.com>`, without a version number.
+
+### Code review before every merge
+
+The review removes important bugs. It must not become a loop.
+
+1. **Round 1:** run the `code-review` skill at level `high` on the whole diff of the pull request.
+2. **Check each finding** before you act on it. Fix only the **important** ones that are real: a wrong or unprintable part, a crash, a check that passes when it should fail, lost files, a leaked secret. Collect the others (style, small improvements, unlikely cases) in one GitHub issue, or drop them.
+3. **Round 2:** review only the diff of the fixes, not the whole pull request again.
+4. **Merge** when no important bug is left, `ruff` and `pytest` pass, and the checks on GitHub are green.
+5. **Three rounds at most.** If round 3 still finds an important bug, stop and ask the owner. Do not start another round to look for smaller problems.
+
+Documentation-only changes need one round at most.
+
+### The repository is public
+
+- Never commit or print a token or a password. Give a token only to the command that needs it, through its environment or its input: not in a file, a remote URL, the git configuration, a commit, an issue or a log.
+- Never commit the car's number plate, its VIN, the owner's address, or photos the owner has not approved.
+- Never commit Hyundai's drawings and photos: they are under copyright. Keep them in `refs/` (ignored by git). Commit only the tables of numbers measured from them, and name the source.
+- **No Hyundai logo** on the models, in the renders or in the docs. Hyundai and IONIQ are trademarks of Hyundai Motor Company: the README says that this project is not official.
