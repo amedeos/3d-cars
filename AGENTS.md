@@ -71,7 +71,9 @@ uv run cars3d render [--scale N]    # PNG previews
 | `src/cars3d/params.py` | Printed millimetres that never scale: the layer grid (`LAYER`, `layers()`, `layer_top()`, `snap_up()`, `on_grid()`), line widths (`lines()`, `MIN_STROKE`, `MIN_GAP`), the bed, `OUT` |
 | `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
 | `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame |
-| `ioniq6.py` | The numbers of the Ioniq 6 and their sources |
+| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill |
+| `body.py` | From `Car.lines` to a solid: smoothing splines along the car (`lines()`), sections (`section()`), the skin as points (`grid()`), `full()` (no wheel arches), `shape()` (with them) |
+| `surface.py` | One bicubic surface through a grid (`bicubic()`, the only function that uses the CAD kernel directly), the solid under it (`closed()`), the grid moved inwards for a shell (`inside()`) |
 | `plate.py` | `Item` (a part in its print pose, with copies and the bridges it must print), `Plate` (one print job: start filament, colour changes, print profile; it refuses what cannot print), `placed()` (rows on the bed) |
 | `kit.py` | `plates(car)`: everything to print, in order |
 | `coupon.py` | Test prints: the paint chip |
@@ -79,6 +81,7 @@ uv run cars3d render [--scale N]    # PNG previews
 | `slicer.py` | PrusaSlicer CLI: M600s, supports and bridges against `plan.json`; a plate that passes becomes a project |
 | `render.py` | numpy z-buffer renderer (no OpenGL, from 3d-linux) |
 | `__init__.py` | The `cars3d` command |
+| `tools/trace_views.py` | Compares the model's lines with Hyundai's drawings in `refs/` (its docstring says how to get them) |
 | `tests/` | pytest suite. Keep it green. `test_slicer.py` uses a fake PrusaSlicer |
 
 **Frame:** x from the nose (0) to the tail, y from the right side (< 0) to the left side (> 0), z up from the ground (0). The car is symmetric about y = 0.
@@ -98,6 +101,13 @@ uv run cars3d render [--scale N]    # PNG previews
 - `slice` refuses a plate with `Metadata/Slic3r_PE_model.config` (settings per object, from a save in the GUI): they can switch the support check off. It also refuses a plate whose parts failed the checks of `export` (`problems` in `plan.json`).
 - The CLI crashes on `--export-3mf` without a display. So `slicer.py` slices to text G-code, copies its settings block into `Metadata/Slic3r_PE.config` and sets `binary_gcode = 1` again.
 - The MK4 profiles build supports only inside support enforcers, so a normal slice never shows a missing support. The probe (`AUTO_SUPPORT`) turns automatic supports on. Ceilings that must print as bridges go into `Item.bridges`, and the G-code must bridge them in every copy. In a part that lists none, the probe also refuses a bridge over air; in a part that lists some it cannot, so list every one.
+
+## How the body is built
+
+- **Two views give a 3D line.** The rescue sheet's side and top drawings are parallel projections: their proportions agree with the official dimensions within 0.5 %. A line that shows in both (the edge of the roof, the top of the side windows, the beltline) gives y from the top view and z from the side view. `LINES` holds them at 47 stations. Check every change with `tools/trace_views.py`: the outline is typically 10 mm (real) from the drawing in the side view and 5 mm in the top view, 0.4 and 0.2 mm printed.
+- **The lines must be smooth along the car, not exact.** A line that follows the outline of a lamp makes a dent in the hood. Look at the renders after every change of a number.
+- **The surface is interpolated in scipy, not in OCCT.** A loft through 60 sections had spikes at the nose, and `Face.make_surface_from_array_of_points` waved along its open edges. The sections go on below the car, and the real lower edge cuts them off.
+- **Shading is not shape.** The renderer takes the normals from the mesh: with large triangles it showed dents that were not there (`render.ANGLE`).
 
 ## build123d gotchas
 

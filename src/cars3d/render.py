@@ -14,6 +14,10 @@ from .car import Car
 from .filaments import rgb
 from .params import OUT
 
+# the normals come from the triangles: at 0.2 rad a smooth car body had triangles so large
+# that their shading showed dents that are not there
+ANGLE = 0.05  # rad
+
 
 def _rgb(color) -> np.ndarray:
     return np.array(rgb(color) if isinstance(color, str) else color, dtype=float)
@@ -24,7 +28,7 @@ def _mesh(shape, tolerance: float):
     tris, norms = [], []
     shapes = shape if isinstance(shape, (list, tuple)) else [shape]
     for face in (f for sh in shapes for f in sh.faces()):
-        verts, idx = face.tessellate(tolerance, 0.2)
+        verts, idx = face.tessellate(tolerance, ANGLE)
         if not idx:
             continue
         v = np.array([[p.X, p.Y, p.Z] for p in verts])
@@ -95,6 +99,57 @@ def fit(pts, size, elev, azim, target=None, distance=None) -> float:
     return (1 - 2 * MARGIN) * min(size[0] / 2 / spread_x, size[1] / 2 / spread_y)
 
 
+BATCH = 3_000_000  # pixels that _raster() looks at in one go: about 0.5 GB of memory
+
+
+def _raster(meshes, eye, rot, focal: float, w: int, h: int):
+    """Depth, normal and colour of the nearest triangle at every pixel. numpy works on whole
+    batches of triangles whose bounding boxes have about the same size: a loop over the
+    100,000 triangles of a car took minutes."""
+    zbuf, nbuf, cbuf = np.full(w * h, np.inf), np.zeros((w * h, 3)), np.zeros((w * h, 3))
+    for tri, normals, colour in meshes:
+        cam = (tri - eye) @ rot.T  # (n, 3, 3) camera space
+        z = -cam[..., 2]
+        ok = (z > 1e-3).all(axis=1)
+        cam, z, normals = cam[ok], z[ok], normals[ok]
+        x, y = w / 2 + focal * cam[..., 0] / z, h / 2 - focal * cam[..., 1] / z
+        x0 = np.clip(np.floor(x.min(axis=1)), 0, w).astype(int)
+        y0 = np.clip(np.floor(y.min(axis=1)), 0, h).astype(int)
+        x1 = np.clip(np.ceil(x.max(axis=1)), -1, w - 1).astype(int)
+        y1 = np.clip(np.ceil(y.max(axis=1)), -1, h - 1).astype(int)
+        area = ((y[:, 1] - y[:, 2]) * (x[:, 0] - x[:, 2])
+                + (x[:, 2] - x[:, 1]) * (y[:, 0] - y[:, 2]))
+        visible = (x1 >= x0) & (y1 >= y0) & (np.abs(area) > 1e-9)
+        side = np.maximum(x1 - x0, y1 - y0) + 1
+        size, smaller = 2, 0
+        while smaller < max(w, h):
+            chosen = np.nonzero(visible & (side <= size) & (side > smaller))[0]
+            down, right = np.divmod(np.arange(size * size), size)
+            step = max(1, BATCH // (size * size))
+            for k in range(0, len(chosen), step):
+                i = chosen[k:k + step]
+                px, py = x0[i, None] + right, y0[i, None] + down
+                gx, gy = px + 0.5 - x[i, 2, None], py + 0.5 - y[i, 2, None]
+                l0 = ((y[i, 1] - y[i, 2])[:, None] * gx
+                      + (x[i, 2] - x[i, 1])[:, None] * gy) / area[i, None]
+                l1 = ((y[i, 2] - y[i, 0])[:, None] * gx
+                      + (x[i, 0] - x[i, 2])[:, None] * gy) / area[i, None]
+                l2 = 1 - l0 - l1
+                a, b = np.nonzero((l0 >= -1e-6) & (l1 >= -1e-6) & (l2 >= -1e-6)
+                                  & (px <= x1[i, None]) & (py <= y1[i, None]))
+                t, at = i[a], py[a, b] * w + px[a, b]
+                weights = np.stack([l0[a, b], l1[a, b], l2[a, b]], axis=1) / z[t]
+                inverse = weights.sum(axis=1)  # perspective-correct depth
+                np.minimum.at(zbuf, at, 1 / inverse)
+                win = 1 / inverse <= zbuf[at]
+                at, t = at[win], t[win]
+                nbuf[at] = np.einsum("ij,ijk->ik", weights[win], normals[t])
+                cbuf[at] = colour
+            size, smaller = 2 * size, size
+    nbuf /= np.linalg.norm(nbuf, axis=1, keepdims=True) + 1e-12
+    return zbuf.reshape(h, w), nbuf.reshape(h, w, 3), cbuf.reshape(h, w, 3)
+
+
 def render(items, path, elev=ELEV, azim=AZIM, zoom=1.0, size=SIZE, ss=2, target=None,
            distance=None, tolerance=TOLERANCE, focal=None, meshes=None,
            background=((0.93, 0.92, 0.95), (0.72, 0.70, 0.76))):
@@ -112,53 +167,14 @@ def render(items, path, elev=ELEV, azim=AZIM, zoom=1.0, size=SIZE, ss=2, target=
         focal = fit(pts, size, elev, azim, target, distance)
     focal *= ss * zoom
 
-    zbuf = np.full((h, w), np.inf)
-    nbuf = np.zeros((h, w, 3))
-    cbuf = np.zeros((h, w, 3))
     light = rot.T @ np.array([-0.45, 0.65, 0.62])
     light /= np.linalg.norm(light)
     fill = rot.T @ np.array([0.6, -0.2, 0.75])
     fill /= np.linalg.norm(fill)
 
-    for tri, nrm, base in meshes:
-        if not len(tri):
-            continue
-        cam = (tri - eye) @ rot.T  # (n, 3, 3) camera space
-        z = -cam[..., 2]
-        ok = (z > 1e-3).all(1)
-        cam, z, nrm = cam[ok], z[ok], nrm[ok]
-        sx = w / 2 + focal * cam[..., 0] / z
-        sy = h / 2 - focal * cam[..., 1] / z
-        for i in range(len(sx)):
-            x0, x1 = int(max(sx[i].min(), 0)), int(min(np.ceil(sx[i].max()), w - 1))
-            y0, y1 = int(max(sy[i].min(), 0)), int(min(np.ceil(sy[i].max()), h - 1))
-            if x1 < x0 or y1 < y0:
-                continue
-            gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
-            (ax_, bx, cx), (ay, by, cy) = sx[i], sy[i]
-            den = (by - cy) * (ax_ - cx) + (cx - bx) * (ay - cy)
-            if abs(den) < 1e-9:
-                continue
-            l0 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / den
-            l1 = ((cy - ay) * (gx - cx) + (ax_ - cx) * (gy - cy)) / den
-            l2 = 1 - l0 - l1
-            inside = (l0 >= -1e-6) & (l1 >= -1e-6) & (l2 >= -1e-6)
-            if not inside.any():
-                continue
-            iz = l0 / z[i, 0] + l1 / z[i, 1] + l2 / z[i, 2]  # perspective-correct
-            depth = 1 / np.where(inside, iz, 1e-12)
-            sub = zbuf[y0:y1 + 1, x0:x1 + 1]
-            win = inside & (depth < sub)
-            if not win.any():
-                continue
-            sub[win] = depth[win]
-            n = (l0[..., None] * nrm[i, 0] / z[i, 0] + l1[..., None] * nrm[i, 1] / z[i, 1]
-                 + l2[..., None] * nrm[i, 2] / z[i, 2]) / iz[..., None]
-            nbuf[y0:y1 + 1, x0:x1 + 1][win] = n[win]
-            cbuf[y0:y1 + 1, x0:x1 + 1][win] = base
-
+    zbuf, nbuf, cbuf = _raster(meshes, eye, rot, focal, w, h)
     hit = np.isfinite(zbuf)
-    n = nbuf / (np.linalg.norm(nbuf, axis=2, keepdims=True) + 1e-12)
+    n = nbuf
     view = direction  # towards the camera
     flip = (n @ view) < 0
     n[flip] *= -1
@@ -228,16 +244,42 @@ def gif(frames_items, path, duration=80, per_frame=None, bounce=True, **kw):
             tmp.unlink(missing_ok=True)
 
 
-TOP = {"elev": 89.9, "azim": -90}  # the bed seen from above, x to the right
+# the car: from the front and the rear right (the light comes from there), and from the right
+# side with nearly parallel rays
+VIEWS = {
+    "front": {"elev": 9, "azim": 218, "size": (1200, 640), "distance": 320},
+    "rear": {"elev": 11, "azim": -42, "size": (1200, 640), "distance": 320},
+    "side": {"elev": 0, "azim": 270, "size": (1400, 520), "distance": 4000},
+}
+
+
+def car_items(car: Car) -> list:
+    """(solid, filament) of the body, and plain discs where the wheels go."""
+    from build123d import Cylinder, Pos, Rot
+
+    from .body import shape
+
+    r, width = car.mm(car.tyre_diameter / 2), car.mm(car.tyre[0])
+    wheels = [(Pos(car.mm(x), side * car.mm(track) / 2, r) * Rot(90, 0, 0) * Cylinder(r, width),
+               "black") for x, track in zip(car.axles, (car.front_track, car.rear_track))
+              for side in (1, -1)]
+    return [(shape(car), car.body_colour), *wheels]
 
 
 def images(car: Car, out: Path = OUT):
-    """Every image of a car, each path as soon as it is written: one per plate."""
+    """Every image of a car, each path as soon as it is written: the car from VIEWS, and
+    every plate."""
     from .kit import plates
     from .plate import placed
 
     folder = out / car.folder / "render"
     folder.mkdir(parents=True, exist_ok=True)
+    items = car_items(car)
+    meshes = _meshes(items, 0.02)  # the views share it
+    for name, view in VIEWS.items():
+        path = folder / f"car_{name}.png"
+        render(items, path, meshes=meshes, **view)
+        yield path
     for plate in plates(car):
         path = folder / f"plate_{plate.name}.png"
         render([(part, plate.filament) for _, part in placed(plate)], path, elev=50)
