@@ -273,8 +273,8 @@ def car_items(car: Car) -> list:
         items += parts
         if panel.pair:
             items += [(part.mirror(Plane.XZ), colour) for part, colour in parts]
-    if car.bar and bar.fits(car):
-        items += bar.on_car(car)
+    for strip in bar.used(car):
+        items += bar.on_car(car, strip)
     if car.wing:
         items.append((fitted_wing(car), "black"))
     return items

@@ -188,8 +188,8 @@ def test_a_point_beside_the_piece_goes_to_the_edge():
 
 
 @pytest.mark.parametrize("scale, out", [
-    (24, set()), (43, {"sensor_bar", "front_lip"}),
-    (64, {"sensor_bar", "front_lip", "side_vent"})])
+    (24, set()), (43, {"front_lip"}),
+    (64, {"front_lip", "side_vent"})])
 def test_a_strip_too_narrow_for_the_scale_is_left_out(scale, out):
     car = replace(CAR, scale=scale)
     used = panels.used(car)

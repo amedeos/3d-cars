@@ -48,8 +48,7 @@ def _run(command: str, car) -> int:
                               for i in plate.items)
             print(f"{plate.name:40s} {' -> '.join(colours):20s} {parts}")
         missing = [p.name for p in car.panels if not fits(car, p)]
-        if car.bar and not bar.fits(car):
-            missing.append(car.bar.name)
+        missing += [strip.name for strip in car.bars if not bar.fits(car, strip)]
         if not wheels.fits(car):
             missing += ["wheels", "chassis"]
         if missing:
