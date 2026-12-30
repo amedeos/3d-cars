@@ -1,7 +1,9 @@
 from dataclasses import replace
 
+import numpy as np
 import pytest
 from build123d import Box, Part, Plane, Pos
+from scipy.optimize import minimize
 from shapely.geometry import Point, Polygon
 
 from cars3d import body, export, kit, mirror, panels, plate, shell
@@ -81,21 +83,46 @@ def test_the_hole_ends_inside_the_wall(door):
     assert hole.distance_to(shell.void(CAR)) > 2 * P.LINE_W
 
 
-def test_the_side_window_has_a_slot_for_the_arm(door):
+def test_the_side_window_has_a_slot_for_the_arm():
     slot = mirror.slot(CAR)
-    assert slot.distance(panels.outline(CAR, WINDOW).exterior) > mirror.RIM
     for right in (False, True):
         whole = panels.pane(replace(CAR, mirror=None), WINDOW, right=right)
         pane = panels.pane(CAR, WINDOW, right=right)
         assert len(pane.solids()) == 1
         lost = (whole.volume - pane.volume) / panels.thick(WINDOW)
         assert lost == pytest.approx(slot.area, rel=0.15)  # the side view is not square to it
-    # on the car, the arm goes through this slot. (Its shoulders touch the window from outside,
-    # so only what lies a little under the skin counts.)
-    corners = [tuple(v) for v in (ARM & door & panels.pocket(CAR, WINDOW)).vertices()]
-    inside = [(x, z) for x, y, z in corners if y < skin(CAR).from_side(x, z)[1] - 0.05]
-    assert len(inside) >= 4
-    assert all(slot.contains(Point(p)) for p in inside)
+
+
+def test_the_arm_passes_through_the_slot_of_the_real_window():
+    # the pane is cut straight through, and stands square to the skin when it is in its pocket. So
+    # a point of the tongue inside the pane passes where the nearest point of the skin is
+    slot, surface = mirror.slot(CAR), skin(CAR)
+    corners = [np.array(tuple(v)) for v in ARM.vertices()]
+    corners = sorted(corners, key=lambda p: p @ [*ALONG, 0])[:4]  # the end inside the car
+    checked = 0
+    for corner in corners:
+        for step in np.linspace(0, 8, 81):  # along the edges of the tongue, outwards
+            point = corner + step * np.array([*ALONG, 0])
+            near = minimize(lambda q, p=point: np.sum((surface.from_side(*q) - p) ** 2),
+                            point[[0, 2]], method="Nelder-Mead", options={"xatol": 1e-4})
+            deep = np.sqrt(near.fun) * (1 if point[1] < surface.from_side(*point[[0, 2]])[1] else -1)
+            if 0 <= deep <= panels.thick(WINDOW):
+                assert slot.contains(Point(near.x))
+                assert slot.exterior.distance(Point(near.x)) > 0.1
+                checked += 1
+    assert checked > 16
+
+
+def test_the_window_keeps_two_lines_round_the_slot():
+    to_flat, _ = panels.flat(CAR, WINDOW)
+    opening = Polygon(to_flat(np.array(mirror.slot(CAR).exterior.coords)))
+    for layer in panels._layers(CAR, WINDOW):
+        assert layer.contains(opening)
+        assert layer.exterior.distance(opening) > P.lines(2)
+
+
+def test_the_two_ends_of_the_arm_cannot_be_confused():
+    assert mirror.INTO_CAR - mirror.INTO_HOUSING > 1.5
 
 
 def test_the_plates_hold_both_mirrors(monkeypatch):

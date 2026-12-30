@@ -173,7 +173,8 @@ uv run cars3d render [--scale N]    # PNG previews
 ## How the door mirrors are built
 
 - **Three parts plug together** (`mirror.py`): nothing bends, and nothing is cut to length. The housing prints with the side of the glass on the bed and gets smaller upwards, so it needs no support. A black plate hides that rough side.
-- **The arm runs parallel to the glass,** 21° off the axis across the car. So the hole in the housing is level when it prints. Its tongue for the car lies 1 mm further back than the one for the housing: there the side window is higher, and 0.8 mm of it are left round the slot.
+- **The arm runs parallel to the glass,** 21° off the axis across the car. So the hole in the housing is level when it prints. Its tongue for the car lies 2.5 mm further back than the one for the housing: there the side window is higher, and two lines of it are left round the slot in its smallest layer. It is also longer, so that nobody confuses the two ends.
+- **The slot lies where the normals of the skin put it,** not at the x and z of the arm: the pane is laid flat along the normals and cut straight through, but the window leans. With plain x and z, the arm was 0.1 mm too high for the slot at the inner face.
 - **The real arm stands on the door, under the window.** Here it goes through the window: black on black, and the window hides the hole in the body with its pointed roof.
 - **The holes use `wheels.HUB_CLR`,** the tight clearance from the fit gauge. When the owner reports the gauge, both change together.
 - **From about 1:28 on, the walls round the holes are too thin** (`fits()`), and the model has no mirrors.

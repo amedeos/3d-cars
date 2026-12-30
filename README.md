@@ -75,8 +75,8 @@ The two sides are not the same. On the glass, the long, thin tip points to the r
 
 Each mirror has three parts that plug together:
 
-1. **The arm,** a small flat part from `glass_and_wing_black`, the same for both sides (turn it over for the other one). Glue the side window into its pocket first. Then push the longer tongue through the slot of the window into the hole behind it, until the shoulders of the arm touch.
-2. **The housing** from `mirrors_anthracite`. Push it onto the other tongue. The flat side looks to the rear.
+1. **The arm,** a small flat part from `glass_and_wing_black`, the same for both sides (turn it over for the other one). Glue the side window into its pocket first. Then push the longer tongue (5 mm) through the slot of the window into the hole behind it, until the shoulders of the arm lie against the window. Seen from above, the arm steps towards the front of the car on its way out: if it steps to the rear, turn it over.
+2. **The housing** from `mirrors_anthracite`. Push it onto the short tongue. The flat side looks to the rear.
 3. **The glass,** a small black plate from `glass_and_wing_black`. Glue it onto the flat side of the housing, the smooth face outwards.
 
 Try all of it dry first. A drop of glue in each hole is enough.

@@ -26,9 +26,9 @@ from .wheels import HUB_CLR
 
 CLR = HUB_CLR  # between a tongue and its hole, per side: tight, from the fit gauge
 TONGUE = (1.6, P.layers(6))  # along w and z (mm)
-BACK = 1.0  # the tongue for the car lies this much nearer to the glass, where the window is higher
+BACK = 2.5  # the tongue for the car lies this much further back, where the window is higher (mm)
 SHOULDER = 0.45  # the arm is wider than its tongues by this, on both sides
-INTO_CAR, INTO_HOUSING = 3.2, 3.4  # the length of the tongues (mm)
+INTO_CAR, INTO_HOUSING = 5.0, 3.4  # the length of the tongues (mm): easy to tell apart
 END = 0.3  # the holes are deeper by this
 SKIN = P.lines(2)  # the least wall of the housing round the hole, and between it and the glass
 FLOOR = 0.9  # the hole starts this high over the glass (mm)
@@ -36,7 +36,7 @@ GLASS_T, GLASS_IN = P.layers(2), 0.35  # the plate, and how far it stays inside 
 SECTIONS, POINTS = 22, 64
 SLOT_CLR = 0.15  # round the tongue in the side window
 PANE = 0.7  # the slot goes this deep under the skin: the window and its glue (mm)
-RIM = 0.8  # the least width of the window round the slot (mm)
+RIM = P.lines(2)  # the least width of the window round the slot, in its smallest layer
 
 
 def _axes(car: Car):
@@ -154,6 +154,17 @@ def hole(car: Car) -> Part:
                             dir=(*-along, 0))
 
 
+def _over(car: Car, point: np.ndarray) -> tuple[float, float]:
+    """The point (x, z) of the side view whose normal goes through a point under the skin. The
+    pane is laid flat along the normals, and cut straight through."""
+    x, z = float(point[0]), float(point[2])
+    for _ in range(30):
+        at, out = skin(car).from_side(x, z), skin(car).normal("from_side", x, z)
+        off = point - (at - ((at - point) @ out) * out)
+        x, z = x + float(off[0]), z + float(off[2])
+    return x, z
+
+
 @cache
 def slot(car: Car) -> Polygon:
     """The slot for the tongue in the left side window: points (x, z) of the side view."""
@@ -162,10 +173,10 @@ def slot(car: Car) -> Polygon:
     half, a = TONGUE[0] / 2 + SLOT_CLR, TONGUE[1] / 2 + SLOT_CLR
     points = []
     for d in (-half, half):
-        for h in (-a, a):
-            for under in (0.0, PANE):  # the arm goes through at an angle
+        for h in (-a, 0, a):
+            for under in (0.0, PANE / 2, PANE):  # the arm goes through at an angle
                 u = _skin_u(car, w + d, z + h, under)
-                points.append((float((origin + u * along + (w + d) * ahead)[0]), z + h))
+                points.append(_over(car, np.array([*(origin + u * along + (w + d) * ahead), z + h])))
     return MultiPoint(points).convex_hull
 
 
@@ -173,12 +184,15 @@ def slot(car: Car) -> Polygon:
 def fits(car: Car) -> bool:
     """Whether the car has mirrors, and the walls round their holes are thick enough at this
     scale."""
-    from .panels import outline  # it needs slot()
+    from . import panels  # it needs slot()
 
     if not car.mirror:
         return False
     window = next(panel for panel in car.windows if panel.name == car.mirror.window)
-    if not outline(car, window).buffer(-RIM).contains(slot(car)):
+    if not panels.visible(car, window).buffer(-0.05).contains(slot(car)):  # nor laid flat
+        return False
+    opening = Polygon(panels.flat(car, window)[0](np.array(slot(car).exterior.coords)))
+    if not panels._layers(car, window)[-1].buffer(-RIM).contains(opening):
         return False
     shape, end = _shape(car)
     z, a = car.mm(car.mirror.arm), TONGUE[1] / 2 + CLR
