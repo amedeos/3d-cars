@@ -72,7 +72,7 @@ uv run cars3d render [--scale N]    # PNG previews
 | `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
 | `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame |
 | `ioniq6.py` | The numbers of the Ioniq 6 and their sources |
-| `plate.py` | `Item` (a part in its print pose, with copies), `Plate` (one print job: start filament, colour changes, bridges, print profile), `placed()` (rows on the bed) |
+| `plate.py` | `Item` (a part in its print pose, with copies and the bridges it must print), `Plate` (one print job: start filament, colour changes, print profile; it refuses what cannot print), `placed()` (rows on the bed) |
 | `kit.py` | `plates(car)`: everything to print, in order |
 | `coupon.py` | Test prints: the paint chip |
 | `export.py` | Checks, STL files, 3MF plates with the M600s, `plan.json` |
@@ -95,8 +95,9 @@ uv run cars3d render [--scale N]    # PNG previews
 - The M600s travel in `Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml`: one `<code>` per change, one `<mode>`. PrusaSlicer 2.9 reads the bed from `bed_idx` on the outer element.
 - **The CLI always applies the colour changes of a 3MF; the GUI only when it loads the file's print settings** (a double click on a project, File > Open project). File > Import, or a 3MF without settings, gives the geometry only. That is why `slice` turns the plates into projects.
 - PrusaSlicer ignores the object colours of a 3MF and shows the first layers in the filament profile's colour. So `slice` passes the start filament with `--filament-colour`. The GUI then marks the filament preset as "(modified)": this is expected.
+- `slice` refuses a plate with `Metadata/Slic3r_PE_model.config` (settings per object, from a save in the GUI): they can switch the support check off. It also refuses a plate whose parts failed the checks of `export` (`problems` in `plan.json`).
 - The CLI crashes on `--export-3mf` without a display. So `slicer.py` slices to text G-code, copies its settings block into `Metadata/Slic3r_PE.config` and sets `binary_gcode = 1` again.
-- The MK4 profiles build supports only inside support enforcers, so a normal slice never shows a missing support. The probe (`AUTO_SUPPORT`) turns automatic supports on, without bridges: ceilings that must print as bridges go into `Plate.bridges`.
+- The MK4 profiles build supports only inside support enforcers, so a normal slice never shows a missing support. The probe (`AUTO_SUPPORT`) turns automatic supports on. Ceilings that must print as bridges go into `Item.bridges`, and the G-code must bridge them in every copy. On a plate that lists none, the probe also refuses a bridge over air; on a plate that lists some it cannot, so list every one.
 
 ## build123d gotchas
 

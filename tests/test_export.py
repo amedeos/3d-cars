@@ -8,7 +8,7 @@ from cars3d import export, kit
 from cars3d.filaments import FILAMENTS
 from cars3d.ioniq6 import IONIQ6
 from cars3d.plate import Item, Plate
-from cars3d.slicer import plate_objects, stored_colour_changes
+from cars3d.slicer import stored_colour_changes
 
 CUBE = Pos(0, 0, 2) * Box(10, 10, 4)
 
@@ -18,8 +18,8 @@ def small_kit(monkeypatch):
     """Two plates of cubes instead of the car."""
     def use(*plates):
         monkeypatch.setattr(export, "plates", lambda car: list(plates))
-    use(Plate("one", "black", (Item("cube", CUBE, copies=2),), changes=((1.0, "red"),),
-              bridges=(2.0,)),
+    use(Plate("one", "black", (Item("cube", CUBE, copies=2, bridges=(2.0,)),),
+              changes=((1.0, "red"),)),
         Plate("two", "white", (Item("cube", CUBE), Item("brick", Pos(0, 0, 1) * Box(8, 4, 2)))))
     return use
 
@@ -42,11 +42,30 @@ def test_export_writes_parts_plates_and_plan(tmp_path, small_kit):
     assert report == {"cube": [], "brick": []}
     assert sorted(p.name for p in (folder / "stl").iterdir()) == ["brick.stl", "cube.stl"]
     assert json.loads((folder / "3mf/plan.json").read_text(encoding="utf-8"))["one"] == {
-        "start": "black", "changes": [[1.0, "red"]], "bridges": [2.0],
-        "profile": "0.20mm STRUCTURAL @MK4IS 0.4"}
-    assert plate_objects(folder / "3mf/one.3mf") == 2
+        "start": "black", "changes": [[1.0, "red"]],
+        "bridges": {"cube 1": [2.0], "cube 2": [2.0]},
+        "profile": "0.20mm STRUCTURAL @MK4IS 0.4", "problems": []}
     assert stored_colour_changes(folder / "3mf/one.3mf") == [(1.0, FILAMENTS["red"].upper())]
     assert stored_colour_changes(folder / "3mf/two.3mf") == []
+
+
+def test_the_plan_records_the_parts_that_failed(tmp_path, small_kit):
+    small_kit(Plate("one", "black", (Item("sunk", Box(9, 9, 9)), Item("cube", CUBE))))
+    assert export.export_all(IONIQ6, tmp_path)["sunk"]
+    problems = export.read_plan(tmp_path / "ioniq6_24/3mf/plan.json")["one"]["problems"]
+    assert problems == ["sunk: not on the bed (zmin=-4.500)"]
+
+
+@pytest.mark.parametrize("second, message", [
+    (Plate("one", "red", (Item("other", CUBE),)), "two plates"),
+    (Plate("two", "red", (Item("cube", Pos(0, 0, 1) * Box(1, 1, 2)),)), "the name cube"),
+])
+def test_names_that_would_overwrite_each_other_stop_the_export(tmp_path, small_kit, second,
+                                                               message):
+    small_kit(Plate("one", "black", (Item("cube", CUBE),)), second)
+    with pytest.raises(ValueError, match=message):
+        export.export_all(IONIQ6, tmp_path)
+    assert not list(tmp_path.iterdir())
 
 
 def test_the_colour_changes_name_the_bed_where_prusaslicer_reads_it(tmp_path, small_kit):

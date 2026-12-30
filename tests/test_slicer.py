@@ -41,7 +41,7 @@ for k in range(1, 21):
                      else ";TYPE:Solid infill")
         lines.append("G1 X10 Y10 E.5")
     lines.append("M486 S-1")
-if probe and cfg.get("support"):
+if probe and (cfg.get("support") or cfg.get("air") and "--no-dont-support-bridges" in args):
     lines.append(";TYPE:Support material")
 lines += ["; estimated printing time (normal mode) = 5m 1s", "; filament used [g] = 1.23",
           "; prusaslicer_config = begin", "; printer_settings_id = MK4", "; binary_gcode = 0",
@@ -55,10 +55,13 @@ pathlib.Path(out).write_text("\\n".join(lines) + "\\n")
 def run(tmp_path, monkeypatch):
     """run(**cfg) slices the exported plates with a fake PrusaSlicer that behaves like cfg."""
     cube = Pos(0, 0, 2) * Box(10, 10, 4)
-    monkeypatch.setattr(export, "plates", lambda car: [
-        Plate("cubes", "black", (Item("cube", cube, copies=2),), changes=((1.0, "red"),),
-              bridges=(2.0,))])
-    export.export_all(IONIQ6, tmp_path / "out")
+
+    def design(part=cube, bridges=(2.0,)):
+        monkeypatch.setattr(export, "plates", lambda car: [
+            Plate("cubes", "black", (Item("cube", part, copies=2, bridges=bridges),),
+                  changes=((1.0, "red"),))])
+        export.export_all(IONIQ6, tmp_path / "out")
+    design()
     script = tmp_path / "fake.py"
     script.write_text(textwrap.dedent(FAKE), encoding="utf-8")
     monkeypatch.setenv("PRUSA_SLICER", f"{sys.executable} {script}")
@@ -67,13 +70,13 @@ def run(tmp_path, monkeypatch):
         good = {"m600": [1.0], "bridges": [[0, 2.0], [1, 2.0]]}
         (tmp_path / "cfg.json").write_text(json.dumps(good | cfg))
         return slicer.slice_folder(IONIQ6, tmp_path / "out")
+    go.design = design
     go.plate = tmp_path / "out/ioniq6_24/3mf/cubes.3mf"
     return go
 
 
 def is_project(plate):
-    import zipfile
-    with zipfile.ZipFile(plate) as z:
+    with slicer.zipfile.ZipFile(plate) as z:
         assert len(z.namelist()) == len(set(z.namelist()))
         return slicer.CONFIG_ENTRY in z.namelist()
 
@@ -103,6 +106,43 @@ def test_a_plate_with_a_problem_stays_as_it_was(run, capsys, cfg, message):
     assert run.plate.read_bytes() == before
 
 
+def test_a_bridge_over_air_that_the_design_does_not_list(run, capsys):
+    assert run(air=True) == 0  # the plate lists bridges: the probe leaves them out
+    run.design(bridges=())
+    assert run(air=True) == 1
+    assert "a bridge that the design does not list" in capsys.readouterr().out
+    assert run() == 0
+
+
+def test_a_part_that_failed_its_checks_never_becomes_a_project(run, capsys):
+    run.design(part=Box(10, 10, 4))
+    assert run() == 1
+    assert "cube: not on the bed" in capsys.readouterr().out
+    assert not is_project(run.plate)
+
+
+def test_settings_per_object_from_the_gui_are_refused(run, capsys):
+    with slicer.zipfile.ZipFile(run.plate, "a") as z:
+        z.writestr(slicer.OBJECT_SETTINGS, "<config/>")
+    assert run() == 1
+    assert "saved from the PrusaSlicer GUI" in capsys.readouterr().out
+
+
+def test_an_object_missing_from_the_gcode(run, capsys):
+    path = run.plate.with_name("plan.json")
+    plan = json.loads(path.read_text())
+    plan["cubes"]["bridges"]["cube 3"] = []
+    path.write_text(json.dumps(plan))
+    assert run() == 1
+    assert "the design has cube 1, cube 2, cube 3" in capsys.readouterr().out
+
+
+def test_a_lone_object_has_the_name_of_the_file_in_the_gcode():
+    assert slicer.bridge_issues({"file": [1.0]}, {"part": [1.0]}) == []
+    assert slicer.bridge_issues({"file": []}, {"part": [1.0]}) == [
+        "no bridge infill at Z [1.0] in part"]
+
+
 def test_prusaslicer_without_profiles_stops_with_one_message(run, capsys):
     assert run(message="Configuration wasn't found") == 1
     assert "slice stopped" in capsys.readouterr().out
@@ -121,7 +161,8 @@ def test_the_plan_decides_not_the_3mf(run, capsys):
 @pytest.mark.parametrize("text, message", [
     ("{half", "cannot read"), ("[]", "not a plan"), ("{}", "no plates"),
     ('{"cubes": {"start": "black"}}', "no complete entry"),
-    ('{"gone": {"start": "black", "changes": [], "bridges": [], "profile": "x"}}', "gone"),
+    (json.dumps({"gone": {"start": "black", "changes": [], "bridges": {}, "profile": "x",
+                          "problems": []}}), "gone"),
 ])
 def test_a_bad_plan_is_a_message_not_a_traceback(run, capsys, text, message):
     run.plate.with_name("plan.json").write_text(text)

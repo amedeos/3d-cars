@@ -2,13 +2,15 @@
 
 Run `cars3d export` first, then `cars3d slice`. For every plate of plan.json it:
 
-1. slices a copy of the plate without print settings, so an earlier slice or a save in the
-   GUI never mixes with the profiles, and reports the print time and the filament;
+1. slices a copy of the plate without print settings, so an earlier slice never mixes with
+   the profiles, and reports the print time and the filament. A plate with settings per
+   object (a save in the GUI) is refused: they could switch the checks off;
 2. checks the G-code against the design (plan.json, not the 3MF it is checking): every M600
-   at its height and in its colour, and every listed ceiling printed as a bridge in every
+   at its height and in its colour, and every listed ceiling printed as a bridge, in each
    object;
 3. slices again with automatic supports on: they must create nothing. The MK4 profiles only
-   build supports inside enforcers, so a normal slice can never show a missing support;
+   build supports inside enforcers, so a normal slice can never show a missing support. If
+   the plate lists no bridges, a bridge over air counts as a missing support too;
 4. if all is well, replaces the plate with a PrusaSlicer project of the same name: the plate
    plus the full print settings. A plate with a problem stays as it was.
 
@@ -34,6 +36,7 @@ import subprocess
 import tempfile
 import zipfile
 import zlib
+from dataclasses import dataclass
 from pathlib import Path
 
 from .car import Car
@@ -44,12 +47,14 @@ from .params import OUT
 PRINTER = "Original Prusa MK4 Input Shaper 0.4 nozzle"
 CONFIG_ENTRY = "Metadata/Slic3r_PE.config"
 MODEL_ENTRY = "3D/3dmodel.model"
+OBJECT_SETTINGS = "Metadata/Slic3r_PE_model.config"  # only a save in the GUI writes it
 PART = ".part"  # the project goes there, beside the plate, just before it takes its place
 # --raft-first-layer-expansion 0: the profile widens the first layer of every support by
 # 3 mm, and that pad can stay on the bed where the support itself was trimmed to nothing. A
 # real support still prints its first layer.
-AUTO_SUPPORT = ("--support-material", "--support-material-auto", "--dont-support-bridges",
+AUTO_SUPPORT = ("--support-material", "--support-material-auto",
                 "--raft-first-layer-expansion", "0")
+BRIDGES_ALLOWED, NO_BRIDGES = "--dont-support-bridges", "--no-dont-support-bridges"
 # a plate that cannot be sliced is a problem of that plate, and the others go on (zlib.error
 # and EOFError come from a damaged 3MF, like BadZipFile)
 SLICE_ERRORS = (RuntimeError, ValueError, OSError, zipfile.BadZipFile, zlib.error, EOFError)
@@ -167,25 +172,18 @@ def bridge_layers(text: str) -> dict[str, list[float]]:
     return out
 
 
-def plate_objects(plate: Path) -> int:
-    """How many objects a 3MF prints: the items of its build."""
-    with zipfile.ZipFile(plate) as z:
-        model = z.read(MODEL_ENTRY).decode("utf-8", errors="replace")
-    build = re.search(r"<build\b[^>]*>(.*?)</build>", model, re.DOTALL)
-    items = re.findall(r"<item\b[^>]*>", build.group(1)) if build else []
-    return sum(not re.search(r'\bprintable="0"', item) for item in items)
-
-
-def bridge_issues(found: dict[str, list[float]], ceilings: list[float],
-                  objects: int) -> list[str]:
-    """The listed ceilings that some object of the plate does not print as a bridge."""
-    if not ceilings:
-        return []
-    if objects > 1 and (list(found) == ["plate"] or len(found) != objects):
-        return [f"cannot check the bridges: M486 does not label all {objects} objects"]
+def bridge_issues(found: dict[str, list[float]], wanted: dict[str, list[float]]) -> list[str]:
+    """What the G-code (`found`) gets wrong against the design (`wanted`), both object name
+    -> print_z: objects that are missing or unknown, and listed ceilings that an object does
+    not print as bridges."""
+    if len(found) == len(wanted) == 1:  # PrusaSlicer names a lone object after the file
+        found = dict(zip(wanted, found.values()))
+    if set(found) != set(wanted):
+        printed, designed = ", ".join(sorted(found)), ", ".join(sorted(wanted))
+        return [f"the G-code prints {printed}; the design has {designed}"]
     issues = []
-    for name, heights in sorted(found.items()):
-        missing = [z for z in ceilings if z not in heights]
+    for name, ceilings in sorted(wanted.items()):
+        missing = [z for z in ceilings if z not in found[name]]
         if missing:
             issues.append(f"no bridge infill at Z {missing} in {name}")
     return issues
@@ -216,15 +214,27 @@ def stored_colour_changes(plate: Path) -> list[Change]:
             for z, c in re.findall(r'print_z="([\d.]+)"[^>]*?\scolor="([^"]*)"', xml)]
 
 
-def plan_entry(plan: dict, name: str) -> tuple[str, list[Change], list[float], str]:
-    """What the design wants from a plate: start colour, colour changes (as '#RRGGBB'),
-    bridges and print profile. Raises ValueError if plan.json does not say."""
+@dataclass(frozen=True)
+class Wanted:
+    """What the design wants from a plate (colours as '#RRGGBB'), from plan.json."""
+
+    start: str
+    changes: list[Change]
+    bridges: dict[str, list[float]]  # object name -> print_z
+    profile: str
+    problems: list[str]  # of its parts, found by export
+
+
+def plan_entry(plan: dict, name: str) -> Wanted:
+    """Raises ValueError if plan.json does not say everything about the plate."""
     try:
         entry = plan[name]
-        return (FILAMENTS[entry["start"]].upper(),
-                [(round(float(z), 2), FILAMENTS[c].upper()) for z, c in entry["changes"]],
-                [round(float(z), 2) for z in entry["bridges"]], str(entry["profile"]))
-    except (KeyError, TypeError, ValueError) as error:
+        return Wanted(FILAMENTS[entry["start"]].upper(),
+                      [(round(float(z), 2), FILAMENTS[c].upper()) for z, c in entry["changes"]],
+                      {str(label): [round(float(z), 2) for z in heights]
+                       for label, heights in entry["bridges"].items()},
+                      str(entry["profile"]), [str(p) for p in entry["problems"]])
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise ValueError(f"no complete entry in {PLAN} ({type(error).__name__}: {error}): "
                          "export again") from error
 
@@ -266,36 +276,43 @@ def replace_plate(project: Path, plate: Path) -> None:
 def check_plate(cmd: list[str], plate: Path, plan: dict,
                 tmp: Path) -> tuple[dict, list[str], Path]:
     """Slice a plate and its project: the summary, the problems and the project (in tmp)."""
-    start, changes, ceilings, profile = plan_entry(plan, plate.stem)
+    want = plan_entry(plan, plate.stem)
+    issues = list(want.problems)
+    with zipfile.ZipFile(plate) as z:
+        if OBJECT_SETTINGS in z.namelist():
+            raise ValueError("saved from the PrusaSlicer GUI, with settings per object that "
+                             "could switch the checks off: export it again")
     plain = tmp / "plates" / plate.name
     make_project(plate, None, plain)
-    issues = []
-    if (stored := stored_colour_changes(plain)) != changes:
-        issues.append(f"the 3MF stores the colour changes {stored}, the design says {changes}")
+    if (stored := stored_colour_changes(plain)) != want.changes:
+        issues.append(f"the 3MF stores the colour changes {stored}, the design says "
+                      f"{want.changes}")
     gcode = tmp / f"{plate.stem}.gcode"
-    slice_plate(cmd, plain, gcode, profile, ("--filament-colour", start))
+    slice_plate(cmd, plain, gcode, want.profile, ("--filament-colour", want.start))
     info = summary(gcode)
     probe = tmp / f"{plate.stem}.supports.gcode"
-    slice_plate(cmd, plain, probe, profile, AUTO_SUPPORT)
+    allowed = any(want.bridges.values())
+    slice_plate(cmd, plain, probe, want.profile,
+                (*AUTO_SUPPORT, BRIDGES_ALLOWED if allowed else NO_BRIDGES))
     if support := summary(probe)["support_lines"]:
-        issues.append(f"needs support ({support} extrusions)")
+        issues.append(f"needs support ({support} extrusions)"
+                      + ("" if allowed else ", or has a bridge that the design does not list"))
     # the project alone (no profile options) is what gets printed: the same checks again
     project = tmp / "projects" / plate.name
     make_project(plain, config_from_gcode(gcode), project)
     again = tmp / f"{plate.stem}.project.gcode"
     slice_plate(cmd, project, again, None)
     loaded = summary(again)
-    objects = plate_objects(plain)
+    heights = [z for z, _ in want.changes]
     for what, found in (("", info), ("project: ", loaded)):
-        if found["m600_z"] != [z for z, _ in changes]:
-            issues.append(f"{what}expected M600 at {[z for z, _ in changes]}, found "
-                          f"{found['m600_z']}")
-        issues += [what + i for i in bridge_issues(found["bridges"], ceilings, objects)]
+        if found["m600_z"] != heights:
+            issues.append(f"{what}expected M600 at {heights}, found {found['m600_z']}")
+        issues += [what + i for i in bridge_issues(found["bridges"], want.bridges)]
     for key in ("printer", "print"):
         if loaded[key] != info[key]:
             issues.append(f"the project does not carry the {key} settings")
-    if loaded["colour"].upper() != start:
-        issues.append(f"the project starts in {loaded['colour']}, the design in {start}")
+    if loaded["colour"].upper() != want.start:
+        issues.append(f"the project starts in {loaded['colour']}, the design in {want.start}")
     return info, issues, project
 
 

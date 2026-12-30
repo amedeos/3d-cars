@@ -40,9 +40,9 @@ def snap_up(z: float) -> float:
     return layers(max(ceil(z / LAYER - 1e-9), 0))
 
 
-def on_grid(z: float) -> bool:
+def on_grid(z: float, layer: float = LAYER) -> bool:
     """z is a layer boundary (floating-point noise allowed)."""
-    return abs(z - round(z / LAYER) * LAYER) < 1e-6
+    return abs(z - round(z / layer) * layer) < 1e-6
 
 
 # --- raised colour bands (relief.py) -------------------------------------------------

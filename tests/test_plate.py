@@ -33,13 +33,27 @@ def test_a_plate_that_does_not_fit_is_an_error():
 
 @pytest.mark.parametrize("kw, message", [
     ({"changes": ((1.1, "red"),)}, "off the"),
-    ({"bridges": (1.1,)}, "off the"),
+    ({"changes": ((1.0, "rde"),)}, "unknown filament rde"),
+    ({"filament": "blak"}, "unknown filament blak"),
+    ({"profile": "0.20mm"}, "unknown print profile"),
     ({"changes": ((2.0, "red"), (1.0, "white"))}, "must go up"),
     ({"changes": ((1.0, "red"),), "profile": FINE}, "grid"),
 ])
 def test_a_plate_that_cannot_print_as_designed_is_an_error(kw, message):
     with pytest.raises(ValueError, match=message):
-        Plate("p", "black", (Item("a", block(10, 10)),), **kw)
+        Plate(**{"name": "p", "filament": "black", "items": (Item("a", block(10, 10)),)} | kw)
+
+
+def test_bridges_lie_on_the_layers_of_the_print_profile():
+    item = Item("a", block(10, 10), bridges=(1.1,))
+    assert Plate("p", "black", (item,), profile=FINE).bridges() == [1.1]
+    with pytest.raises(ValueError, match="off the 0.2 mm"):
+        Plate("p", "black", (item,))
+
+
+def test_two_objects_with_one_name_are_an_error():
+    with pytest.raises(ValueError, match="same name"):
+        Plate("p", "black", (Item("a", block(9, 9), copies=2), Item("a 2", block(5, 5))))
 
 
 def test_no_parts_and_no_copies_are_errors():

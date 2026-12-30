@@ -5,7 +5,8 @@
   changes (M600) as PrusaSlicer metadata. It has no print settings yet, and the PrusaSlicer
   GUI then drops the colour changes: `cars3d slice` turns each plate into a project.
 - 3mf/plan.json: what the design wants from each plate (start filament, colour changes,
-  bridges, print profile). slicer.py checks the real G-code against it, not against the 3MF.
+  the bridges of each object, print profile), and the problems of its parts. slicer.py
+  checks the real G-code against it, not against the 3MF.
 """
 
 import json
@@ -80,12 +81,29 @@ def write_3mf(path: Path, plate: Plate, objects: list[tuple[str, Part]]) -> None
             z.writestr(M600_ENTRY, m600_metadata(plate.changes))
 
 
-def plan(all_plates: list[Plate]) -> dict[str, dict]:
-    """plate name -> what the design wants from its G-code (JSON friendly)."""
+def plan(all_plates: list[Plate], report: dict[str, list[str]]) -> dict[str, dict]:
+    """plate name -> what the design wants from its G-code, and what the checks of its
+    parts found: slice never makes a project of a part that failed (JSON friendly)."""
     return {p.name: {"start": p.filament,
                      "changes": [[round(z, 2), c] for z, c in p.changes],
-                     "bridges": [round(z, 2) for z in p.bridges],
-                     "profile": p.profile} for p in all_plates}
+                     "bridges": {label: [round(z, 2) for z in item.bridges]
+                                 for item in p.items for label in item.labels()},
+                     "profile": p.profile,
+                     "problems": [f"{item.name}: {problem}" for item in p.items
+                                  for problem in report[item.name]]} for p in all_plates}
+
+
+def _unique_parts(kit: list[Plate]) -> dict[str, Part]:
+    """part name -> part. The files are named after the plates and the parts, so two plates,
+    or two different parts, with one name would overwrite each other."""
+    names = [p.name for p in kit]
+    if len(set(names)) < len(names):
+        raise ValueError("two plates of the kit have the same name")
+    parts: dict[str, Part] = {}
+    for item in (item for p in kit for item in p.items):
+        if parts.setdefault(item.name, item.part) is not item.part:
+            raise ValueError(f"two different parts have the name {item.name}")
+    return parts
 
 
 class PlanError(ValueError):
@@ -123,28 +141,25 @@ def _remove_outdated(folder: Path, names: set[str]) -> None:
 def export_all(car: Car, out: Path = P.OUT) -> dict[str, list[str]]:
     """Write every part and plate; return the problems of every part."""
     kit = plates(car)
+    parts = _unique_parts(kit)
     layout = {p.name: placed(p) for p in kit}  # a plate that does not fit stops here
     folder = out / car.folder
     stl_dir, mf_dir = folder / "stl", folder / "3mf"
     stl_dir.mkdir(parents=True, exist_ok=True)
     mf_dir.mkdir(parents=True, exist_ok=True)
     report: dict[str, list[str]] = {}
-    for item in (item for p in kit for item in p.items):
-        if item.name in report:  # on two plates
-            continue
-        problems = check(item.part) + write_stl(item.part, stl_dir / f"{item.name}.stl")
-        report[item.name] = problems
-        print(f"{item.name:28s} {item.part.volume / 1000:6.1f} cm3  "
-              f"{'; '.join(problems) or 'OK'}")
+    for name, part in parts.items():
+        report[name] = check(part) + write_stl(part, stl_dir / f"{name}.stl")
+        print(f"{name:28s} {part.volume / 1000:6.1f} cm3  {'; '.join(report[name]) or 'OK'}")
     _remove_outdated(mf_dir, set(layout))
     for p in kit:
         write_3mf(mf_dir / f"{p.name}.3mf", p, layout[p.name])
         note = ", ".join(f"Z {z:.2f} -> {c}" for z, c in p.changes)
         print(f"{p.name + '.3mf':48s} {f'M600 at {note}' if note else 'no colour change'}")
-    (mf_dir / PLAN).write_text(json.dumps(plan(kit), indent=1, sort_keys=True) + "\n",
+    (mf_dir / PLAN).write_text(json.dumps(plan(kit, report), indent=1, sort_keys=True) + "\n",
                                encoding="utf-8")
     if any(report.values()):
-        print("\nSome parts failed their checks (see above): fix them before you slice")
+        print("\nSome parts failed their checks (see above): `cars3d slice` refuses their plates")
     else:
         print("\nNow run `cars3d slice`: it checks the plates and turns them into "
               "PrusaSlicer projects, which keep their colour changes in the GUI")
