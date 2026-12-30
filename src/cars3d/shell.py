@@ -17,6 +17,7 @@ from build123d import Box, Cylinder, Part, Polyline, Pos, Rot, Solid, Wire, extr
 from . import body
 from . import params as P
 from .car import Car
+from .glass import pockets
 from .plate import Support
 from .surface import closed, inside
 
@@ -89,13 +90,20 @@ def wheel_rooms(car: Car) -> Part:
 
 
 @cache
+def void(car: Car) -> Part:
+    """What is empty inside the body: the vault and the rooms for the wheels."""
+    return (wheel_rooms(car) + vault(car)) & hollow(car)
+
+
+@cache
 def make_body(car: Car) -> Part:
     """The body in the frame of the car."""
     inner = hollow(car)
     openings = Part() + [Pos(car.mm(x), 0, car.mm(z)) * Rot(90, 0, 0)
                          * Cylinder(car.mm(r), body.WIDE) for x, z, r in car.arches]
-    part = Part() + body.full(car) - ((wheel_rooms(car) + vault(car)) & inner)
-    return part - (openings - inner)  # the arches go through the wall only
+    part = Part() + body.full(car) - void(car)
+    part -= openings - inner  # the arches go through the wall only
+    return part - pockets(car)
 
 
 def floor(car: Car) -> float:

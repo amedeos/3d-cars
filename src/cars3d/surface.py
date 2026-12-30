@@ -23,6 +23,12 @@ def _knots(knots: np.ndarray):
     return where, times
 
 
+def splines(grid: np.ndarray) -> list[RectBivariateSpline]:
+    """x, y and z of the surface through a grid, as functions of u and v in 0..1."""
+    u, v = np.linspace(0, 1, grid.shape[0]), np.linspace(0, 1, grid.shape[1])
+    return [RectBivariateSpline(u, v, grid[..., k], s=0) for k in range(3)]
+
+
 def bicubic(grid: np.ndarray) -> Face:
     """The bicubic surface through a grid of points, shape (n, m, 3). This function is the
     only one that uses build123d's CAD kernel directly."""
@@ -32,14 +38,13 @@ def bicubic(grid: np.ndarray) -> Face:
     from nanocct.NCollection import NCollection_Array2
 
     n, m, _ = grid.shape
-    u, v = np.linspace(0, 1, n), np.linspace(0, 1, m)
-    splines = [RectBivariateSpline(u, v, grid[..., k], s=0) for k in range(3)]
-    poles = np.stack([s.get_coeffs().reshape(n, m) for s in splines], axis=-1)
+    parts = splines(grid)
+    poles = np.stack([s.get_coeffs().reshape(n, m) for s in parts], axis=-1)
     array = NCollection_Array2[gp_Pnt](1, n, 1, m)
     for i in range(n):
         for j in range(m):
             array.SetValue(i + 1, j + 1, gp_Pnt(*map(float, poles[i, j])))
-    (ku, mu), (kv, mv) = (_knots(k) for k in splines[0].get_knots())
+    (ku, mu), (kv, mv) = (_knots(k) for k in parts[0].get_knots())
     surface = Geom_BSplineSurface(array, ku, kv, mu, mv, 3, 3)
     return Face(BRepBuilderAPI_MakeFace(surface, 1e-6).Face())
 

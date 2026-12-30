@@ -8,6 +8,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 
 - **Printer:** Prusa MK4 (Input Shaper firmware) with **one extruder**: no MMU, no INDX. Colours come from separate parts, or from M600 colour changes by layer height.
 - **Slicer profile:** PrusaSlicer "Original Prusa MK4 Input Shaper 0.4 nozzle", "0.20mm STRUCTURAL @MK4IS 0.4", "Prusament PETG @PGIS". 0.2 mm layers (first layer too), 0.45 mm lines. **No supports**, with one exception that the owner allowed: the body. The body prints with "0.10mm FAST DETAIL @MK4IS 0.4" (the owner's choice: its nearly flat hood and roof would show the 0.2 mm steps); every other plate uses the 0.2 mm profile, and a plate with colour changes must.
+- **Print sheet:** the owner has **only the textured sheet**. A face on the bed comes out rough: never put a face there that should look smooth.
 - **Material:** **Prusament PETG only**. The owner's filaments: black, white, red, yellow gold, green, orange, violet, grey, blue. For this car the owner also buys **Anthracite Grey** for the body; the choice is final, without a test print. Do not add other colours or materials without asking.
 - **License:** CC BY-SA 4.0.
 
@@ -71,12 +72,14 @@ uv run cars3d render [--scale N]    # PNG previews
 |---|---|
 | `src/cars3d/params.py` | Printed millimetres that never scale: the layer grid (`LAYER`, `layers()`, `layer_top()`, `snap_up()`, `on_grid()`), line widths (`lines()`, `MIN_STROKE`, `MIN_GAP`), the bed, `OUT` |
 | `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
-| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame |
+| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Window`, an outline in the side or the top view |
 | `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill |
 | `body.py` | From `Car.lines` to a solid: smoothing splines along the car (`lines()`), sections (`section()`), the skin as points (`grid()`), `full()` (no wheel arches), `shape()` (with them) |
 | `surface.py` | One bicubic surface through a grid (`bicubic()`, the only function that uses the CAD kernel directly), the solid under it (`closed()`), the grid moved inwards for a shell (`inside()`) |
+| `skin.py` | Finds points of a view on the surface (`Skin.from_side()`, `Skin.from_top()`), and lays a piece of the surface flat (`unroll()`, which also returns the strain) |
+| `glass.py` | The windows: `outline()`, the pocket in the body (`pocket()`, `pockets()`), the flat pane as it prints (`pane()`), and the pane in its place for the renders (`fitted()`) |
 | `shell.py` | The body as it prints (`make_body()`, `print_pose()`): hollow, with a vault inside (`SLOPE`, 50°: at 45° PrusaSlicer wants support under its ridge at 0.2 mm layers) and a room for each wheel; `supports()`, its overhangs |
-| `plate.py` | `Item` (a part in its print pose, with copies, the bridges it must print and its supports), `Support` (an overhang: the `zone` where support may be, and `reach`, the box just under it where support must arrive), `Plate` (one print job: start filament, colour changes, print profile; it refuses what cannot print), `placed()` (rows of `Placed` objects on the bed) |
+| `plate.py` | `Item` (a part in its print pose, with copies, the bridges it must print and its supports), `Support` (an overhang: the `zone` where support may be, and `reach`, the box just under it where support must arrive), `Plate` (one print job: start filament, colour changes, print profile, ironing; it refuses what cannot print), `placed()` (rows of `Placed` objects on the bed) |
 | `kit.py` | `plates(car)`: everything to print, in order |
 | `export.py` | Checks, STL files, 3MF plates with the M600s, `plan.json` |
 | `slicer.py` | PrusaSlicer CLI: M600s, supports and bridges against `plan.json`; a plate that passes becomes a project |
@@ -107,9 +110,18 @@ uv run cars3d render [--scale N]    # PNG previews
 ## How the body is built
 
 - **Two views give a 3D line.** The rescue sheet's side and top drawings are parallel projections: their proportions agree with the official dimensions within 0.5 %. A line that shows in both (the edge of the roof, the top of the side windows, the beltline) gives y from the top view and z from the side view. `LINES` holds them at 47 stations. Check every change with `tools/trace_views.py`: the outline is typically 10 mm (real) from the drawing in the side view and 5 mm in the top view, 0.4 and 0.2 mm printed.
+- **The grid is as coarse as the shape allows** (48 x 67 points, closer together at the edge of the tail). It is 0.15 mm at most from a grid twice as fine in both directions, 0.01 mm on average. Every boolean with the surface pays for its size: with 70 x 123 points the windows took ten times as long.
 - **The lines must be smooth along the car, not exact.** A line that follows the outline of a lamp makes a dent in the hood. Look at the renders after every change of a number.
 - **The surface is interpolated in scipy, not in OCCT.** A loft through 60 sections had spikes at the nose, and `Face.make_surface_from_array_of_points` waved along its open edges. The sections go on below the car, and the real lower edge cuts them off.
 - **Shading is not shape.** The renderer takes the normals from the mesh: with large triangles it showed dents that were not there (`render.ANGLE`).
+
+## How the windows are built
+
+- **A pane prints flat, its outer face on top,** 0.6 mm thick, and bends into a pocket in the body. Printed in its real shape, it would show the steps of the layers. The rough side, from the textured sheet, takes the glue. The top is ironed (`Plate.ironing`): 1 h 15 min instead of 12 min. Prusa says that PETG irons well, but that more of it sticks to the nozzle. This works because each window is nearly a piece of a cylinder: `unroll()` finds that no distance on it changes by more than 1.3 %. Check the strain of a new piece first: above about 2 % it needs another way.
+- **A pane bends about the middle of its thickness,** so `flat()` unrolls the surface half-way down the pocket, not the skin. From the skin, the windscreen came out 0.4 mm too wide: it turns by up to 84°.
+- **Edges at `DRAFT` (25°), the outer face larger.** So the pane prints without support, and the upper edge of a pocket in the flank is steep enough for the body, which prints standing up.
+- **Do not swap the left and the right pane.** `test_glass.py` turns both printed panes into their windows, as you would by hand.
+- **The tool that cuts a pocket** follows the normals of the skin only near the skin, and then goes straight up and straight down. Three versions failed: a flat top passed under the crown of the windscreen and left slivers; normals crossed over the hollow cowl; and a flat bottom lay above the floor of the pocket there, which opened the mesh. After a change, look at the depth of the pockets (the test compares volumes) and count the solids of the body.
 
 ## build123d gotchas
 

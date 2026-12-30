@@ -60,7 +60,7 @@ def test_the_wheels_fit_into_their_arches():
 def test_the_surface_goes_through_its_grid():
     grid = body.grid(CAR)
     skin = surface.bicubic(grid)
-    for i, j in ((3, 10), (30, 60), (50, 90), (66, 40)):
+    for i, j in ((3, 10), (20, 33), (35, 50), (45, 22)):
         assert skin.distance_to(tuple(grid[i, j])) < 1e-4
 
 
@@ -69,4 +69,4 @@ def test_the_inside_grid_keeps_the_wall():
     distance = np.linalg.norm(surface.inside(grid, wall) - grid, axis=2)
     assert np.allclose(distance[1:-1], wall)
     middle = grid.shape[1] // 2
-    assert surface.inside(grid, wall)[35, middle, 2] < grid[35, middle, 2]  # inwards
+    assert surface.inside(grid, wall)[24, middle, 2] < grid[24, middle, 2]  # inwards

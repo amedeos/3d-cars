@@ -4,7 +4,7 @@ Parametric scale models of real cars, printed as separate parts in their real co
 
 The first car is a **Hyundai Ioniq 6, model year 2023, in Nocturne Gray Metallic, at 1:24** (202 mm long).
 
-**Status: work in progress.** The body is there, without its details: the windows, the black trim, the wheels and the lights come next, and they will change it. Do not print it yet.
+**Status: work in progress.** The body is there, without its details: the black trim, the wheels and the lights come next, and they will change it. Do not print it yet.
 
 ## Requirements and commands
 
@@ -22,9 +22,17 @@ Open the plates in `out/ioniq6_24/3mf/` after `slice`, with a double click or **
 
 ## The body
 
-`body_anthracite` is one hollow part in **Prusament PETG Anthracite Grey**, 202 x 78 x 54 mm. No Prusament PETG is a metallic dark grey: this is the closest to Nocturne Gray Metallic. It prints standing on its sills, in about 8 hours with 121 g (PrusaSlicer 2.9.8 estimate). It uses the finer **0.10mm FAST DETAIL** profile: the hood and the roof are nearly flat, and at 0.20 mm every layer shows there as a step.
+`body_anthracite` is one hollow part in **Prusament PETG Anthracite Grey**, 202 x 78 x 54 mm. No Prusament PETG is a metallic dark grey: this is the closest to Nocturne Gray Metallic. It prints standing on its sills, in about 8 hours with 120 g (PrusaSlicer 2.9.8 estimate). It uses the finer **0.10mm FAST DETAIL** profile: the hood and the roof are nearly flat, and at 0.20 mm every layer shows there as a step.
 
 It is the only part with **supports**: about 4 g, in the four wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only. Let the part cool down, then break the branches off by hand from outside; pliers help in the arches.
+
+## The windows
+
+`glass_black` holds the four panes in black **Prusament PETG**: the windscreen, the rear window and the two side windows with their pillars. It takes 1 h 15 min and 5 g.
+
+The panes print flat, 0.6 mm thick, with the outer face on top. The nozzle passes over that face once more (**ironing**) to make it smooth and even; without it the plate takes 12 minutes, but the lines of the last layer show. Clean the nozzle before you start: when PETG is ironed, some of it can stick there. The side on the bed gets the glue, so the textured sheet is right for it.
+
+Each pane bends into its pocket in the body. Try it dry first, with the smooth, wider face outwards. Then put a thin line of glue on the floor of the pocket, press the pane in from the middle to the edges, and hold it for a minute. The side panes are not the same: the thin tip points to the rear, and the small bevel on the edges faces the car.
 
 ## License and trademarks
 
