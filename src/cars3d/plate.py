@@ -65,6 +65,7 @@ class Plate:
     """One print job: it starts in one filament; every change is an M600.
 
     A change is (print_z, filament): the M600 comes before the layer whose top is print_z.
+    `ironing` passes the hot nozzle once more over the top faces: for flat faces that show.
     """
 
     name: str
@@ -72,6 +73,7 @@ class Plate:
     items: tuple[Item, ...]
     changes: tuple[tuple[float, str], ...] = ()
     profile: str = STRUCTURAL
+    ironing: bool = False
 
     def __post_init__(self) -> None:
         if not self.items:

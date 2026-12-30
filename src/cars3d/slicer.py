@@ -62,6 +62,7 @@ AUTO_SUPPORT = ("--support-material", "--support-material-auto",
 # and put towers inside the body as well. From the bed only: no scars elsewhere.
 SUPPORTS = ("--support-material", "--support-material-auto", "--support-material-style",
             "organic", "--support-material-buildplate-only")
+IRONING = ("--ironing", "--ironing-type", "topmost")
 SKIP_BRIDGES, SUPPORT_BRIDGES = "--dont-support-bridges", "--no-dont-support-bridges"
 # a plate that cannot be sliced is a problem of that plate, and the others go on (zlib.error
 # and EOFError come from a damaged 3MF, like BadZipFile)
@@ -131,6 +132,7 @@ def summary(gcode: Path) -> dict:
         "printer": value("printer_settings_id"),
         "print": value("print_settings_id"),
         "colour": value("filament_colour"),
+        "ironed": ";TYPE:Ironing" in text,
     }
 
 
@@ -305,6 +307,7 @@ class Wanted:
     bridges: dict[str, list[float]]  # object name -> print_z
     supports: list[Support]  # on the bed
     profile: str
+    ironing: bool
     problems: list[str]  # of its parts, found by export
 
 
@@ -318,7 +321,8 @@ def plan_entry(plan: dict, name: str) -> Wanted:
                        for label, heights in entry["bridges"].items()},
                       [Support(str(s["name"]), tuple(map(float, s["zone"])),
                                tuple(map(float, s["reach"]))) for s in entry["supports"]],
-                      str(entry["profile"]), [str(p) for p in entry["problems"]])
+                      str(entry["profile"]), bool(entry["ironing"]),
+                      [str(p) for p in entry["problems"]])
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise ValueError(f"no complete entry in {PLAN} ({type(error).__name__}: {error}): "
                          "export again") from error
@@ -374,7 +378,8 @@ def check_plate(cmd: list[str], plate: Path, plan: dict,
                       f"{want.changes}")
     gcode = tmp / f"{plate.stem}.gcode"
     slice_plate(cmd, plain, gcode, want.profile,
-                ("--filament-colour", want.start, *(SUPPORTS if want.supports else ())))
+                ("--filament-colour", want.start, *(SUPPORTS if want.supports else ()),
+                 *(IRONING if want.ironing else ())))
     info = summary(gcode)
     issues += support_issues(cmd, plain, want, tmp)
     # the project alone (no profile options) is what gets printed: the same checks again
@@ -388,6 +393,8 @@ def check_plate(cmd: list[str], plate: Path, plan: dict,
         if found["m600_z"] != heights:
             issues.append(f"{what}expected M600 at {heights}, found {found['m600_z']}")
         issues += [what + i for i in bridge_issues(found["bridges"], want.bridges)]
+        if found["ironed"] != want.ironing:
+            issues.append(f"{what}{'irons' if found['ironed'] else 'does not iron'} the top faces")
         points = found["support_points"]
         issues += [what + i for i in (*outside_issues(points, want.supports),
                                       *reach_issues(points, want.supports))]

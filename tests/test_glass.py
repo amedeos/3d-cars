@@ -46,11 +46,15 @@ def test_the_points_of_the_outline_lie_on_the_body(window):
 
 @pytest.mark.parametrize("right, turn", [(False, Rot(90, 0, 0)), (True, Rot(90, 0, 180))])
 def test_the_left_and_the_right_pane_are_not_swapped(right, turn):
-    # stand the pane up with its outer face, the one on the bed, away from the car: turning
-    # is all you can do with a real pane. Its shape must then be the window's
-    standing = turn * glass.pane(CAR, SIDE, right=right)
-    bottom = min(standing.faces(), key=lambda f: -f.center().Y if not right else f.center().Y)
-    assert bottom.normal_at().Y == pytest.approx(-1 if right else 1)
+    # stand the pane up with its outer face, the top one, away from the car: turning is all
+    # you can do with a real pane. Its shape must then be the window's
+    pane = glass.pane(CAR, SIDE, right=right)
+    top, bottom = (max(pane.faces(), key=lambda f, s=s: (s * f.center().Z, f.area))
+                   for s in (1, -1))
+    assert top.area > bottom.area and top.normal_at().Z == pytest.approx(1)
+    standing = turn * Rot(180, 0, 0) * pane
+    outer = max(standing.faces(), key=lambda f: f.center().Y * (-1 if right else 1))
+    assert outer.normal_at().Y == pytest.approx(-1 if right else 1)
     outline = glass.outline(CAR, SIDE)
     x0, _, x1, _ = outline.bounds
     wanted = (outline.centroid.x - x0) / (x1 - x0)

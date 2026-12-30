@@ -1,19 +1,21 @@
 """The windows: thin black panes that print flat and bend into pockets in the body.
 
 A window is nearly a piece of a cylinder: unrolled, no distance on it changes by more than
-about 1 % (skin.unroll). So a pane prints flat, its outer face on the bed. That face is as even
-as the sheet, without the steps that layers draw on a sloping surface. Three layers of PETG
-bend to the shape of the car, and glue holds them in a pocket.
+about 1 % (skin.unroll). So a pane prints flat, without the steps that layers draw on a sloping
+surface. Three layers of PETG bend to the shape of the car, and glue holds them in a pocket.
 
-The edges are cut at DRAFT: the outer face is the larger one. So the pane prints without
-support, and the upper edge of a pocket in the flank of the body is steep enough to print too.
+The outer face is on top. The owner has only the textured sheet: on the bed, the glass would
+come out rough. The rough side is the one with the glue.
+
+The edges are cut at DRAFT: the outer face is the larger one. The pane and the upper edge of a
+pocket in the flank of the body are both steep enough to print without support.
 """
 
 from functools import cache
 
 import numpy as np
 import shapely
-from build123d import Face, Part, Plane, Polyline, Pos, Shell, Solid, Wire, extrude, make_face
+from build123d import Face, Part, Plane, Polyline, Pos, Rot, Shell, Solid, Wire, extrude, make_face
 from shapely.geometry import LineString, Polygon
 
 from . import body
@@ -129,7 +131,7 @@ def flat(car: Car, window: Window):
 
 @cache
 def pane(car: Car, window: Window, right: bool = False) -> Part:
-    """A pane as it prints: the outer face on the bed. `right`: the right one of a pair."""
+    """A pane as it prints: the outer face on top. `right`: the right one of a pair."""
     to_flat, _ = flat(car, window)
     shape = Polygon(to_flat(_even(outline(car, window))))
     shape = shape.buffer(-CLEAR, join_style="mitre").simplify(FINE / 2)
@@ -141,10 +143,11 @@ def pane(car: Car, window: Window, right: bool = False) -> Part:
         path = LineString(to_flat(np.array(dense.coords))).buffer(wide / 2, cap_style="flat")
         cut = make_face(Polyline(*[(*p, 0) for p in path.exterior.coords[:-1]], close=True))
         part -= extrude(cut, amount=deep, dir=(0, 0, 1))
-    # From outside, the left flank has the front of the car on its right. The pane lies on its
-    # outer face, so from above it is the mirror image: the front on the left, as x runs.
+    # Now the outer face is at z = 0. From outside, the left flank has the front of the car on
+    # its right; seen from the inside, as here from above, on its left, as x runs.
     if right:
         part = part.mirror(Plane.YZ)
+    part = Pos(0, 0, THICK) * Rot(180, 0, 0) * part  # turned over: the outer face on top
     centre = part.bounding_box().center()
     return Pos(-centre.X, -centre.Y, 0) * part
 

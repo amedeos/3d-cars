@@ -28,11 +28,11 @@ It is the only part with **supports**: about 4 g, in the four wheel arches and u
 
 ## The windows
 
-`glass_black` holds the four panes in black **Prusament PETG**: the windscreen, the rear window and the two side windows with their pillars. It takes 12 minutes and 4 g.
+`glass_black` holds the four panes in black **Prusament PETG**: the windscreen, the rear window and the two side windows with their pillars. It takes 1 h 15 min and 5 g.
 
-The panes print flat, 0.6 mm thick, with the outer face on the bed, so that face looks like your sheet. Use the **satin sheet** for the most even glass. PETG sticks too much to the smooth sheet, and the textured one gives rough glass.
+The panes print flat, 0.6 mm thick, with the outer face on top. The nozzle passes over that face once more (**ironing**) to make it smooth and even; without it the plate takes 12 minutes, but the lines of the last layer show. Clean the nozzle before you start: when PETG is ironed, some of it can stick there. The side on the bed gets the glue, so the textured sheet is right for it.
 
-Each pane bends into its pocket in the body. Try it dry first, with the wider face outwards. Then put a thin line of glue on the floor of the pocket, press the pane in from the middle to the edges, and hold it for a minute. The side panes are not the same: the thin tip points to the rear, and the small bevel on the edges faces the car.
+Each pane bends into its pocket in the body. Try it dry first, with the smooth, wider face outwards. Then put a thin line of glue on the floor of the pocket, press the pane in from the middle to the edges, and hold it for a minute. The side panes are not the same: the thin tip points to the rear, and the small bevel on the edges faces the car.
 
 ## License and trademarks
 
