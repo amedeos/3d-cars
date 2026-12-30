@@ -99,6 +99,18 @@ class Wing:
 
 
 @dataclass(frozen=True)
+class Mirror:
+    """A door mirror on a flat arm (real mm). The left one; the right one is its mirror image."""
+
+    window: str  # the name of the side window through which the arm goes
+    glass: tuple[tuple[float, float], tuple[float, float]]  # x, y of its inner and outer end
+    arm: float  # z of the middle of the arm
+    # the housing, from the glass forwards: how far ahead of the glass; from where to where
+    # along it, counted from its inner end; from which z to which
+    sections: tuple[tuple[float, float, float, float, float], ...]
+
+
+@dataclass(frozen=True)
 class Car:
     """The real dimensions (mm) of a car and the scale of the model."""
 
@@ -123,6 +135,7 @@ class Car:
     bars: tuple[Bar, ...] = ()
     lip: Lip | None = None
     wing: Wing | None = None
+    mirror: Mirror | None = None
     scale: float = 24.0  # 24 means 1:24
 
     def __post_init__(self) -> None:

@@ -24,7 +24,7 @@ from scipy.interpolate import PchipInterpolator
 from shapely.geometry import LineString, MultiPoint, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
-from . import body
+from . import body, mirror
 from . import params as P
 from .car import Band, Car, Lamp, Panel
 from .skin import skin, unroll
@@ -475,6 +475,9 @@ def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
         path = LineString(to_flat(np.array(dense.coords))).buffer(wide / 2, cap_style="flat")
         cut = make_face(Polyline(*[(*p, 0) for p in path.exterior.coords[:-1]], close=True))
         part -= extrude(cut, amount=deep, dir=(0, 0, 1))
+    if car.mirror and panel.name == car.mirror.window and mirror.fits(car):  # for its arm
+        ring = Polygon(to_flat(_corners(mirror.slot(car).segmentize(STEP))))
+        part -= Pos(0, 0, -1) * _prism(shapely.set_precision(ring, GRID), thick(panel) + 2)
     if isinstance(panel, Lamp):
         part -= [Pos(0, 0, -1) * _prism(shapely.set_precision(shape, GRID), thick(panel) + 2)
                  for _, shape in lights(car, panel)]

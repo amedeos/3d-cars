@@ -12,9 +12,21 @@
 from functools import cache
 
 import numpy as np
-from build123d import Box, Cylinder, Part, Polyline, Pos, Rot, Solid, Wire, extrude, make_face
+from build123d import (
+    Box,
+    Cylinder,
+    Part,
+    Plane,
+    Polyline,
+    Pos,
+    Rot,
+    Solid,
+    Wire,
+    extrude,
+    make_face,
+)
 
-from . import bar, body
+from . import bar, body, mirror
 from . import params as P
 from .car import Car
 from .panels import pockets
@@ -108,7 +120,10 @@ def make_body(car: Car) -> Part:
                          * Cylinder(car.mm(r), body.WIDE) for x, z, r in car.arches]
     part = Part() + body.full(car) - void(car)
     part -= openings - inner  # the arches go through the wall only
-    return part - pockets(car) - bar.pockets(car)
+    part = part - pockets(car) - bar.pockets(car)
+    if mirror.fits(car):
+        part -= [mirror.hole(car), mirror.hole(car).mirror(Plane.XZ)]
+    return part
 
 
 def floor(car: Car) -> float:

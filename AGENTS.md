@@ -73,14 +73,15 @@ uv run cars3d render [--scale N]    # PNG previews
 |---|---|
 | `src/cars3d/params.py` | Printed millimetres that never scale: the layer grid (`LAYER`, `layers()`, `layer_top()`, `snap_up()`, `on_grid()`), line widths (`lines()`, `MIN_STROKE`, `MIN_GAP`), the bed, `OUT` |
 | `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
-| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Panel`, a window drawn as an outline; `Band`, a strip of trim between two edges; `Lamp`, a strip with windows; `Bar`, a strip that prints curved; `Lip` and `Wing`, the spoilers |
-| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `LAMPS`, `BARS`, `DUCKTAIL`, `WING` |
+| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Panel`, a window drawn as an outline; `Band`, a strip of trim between two edges; `Lamp`, a strip with windows; `Bar`, a strip that prints curved; `Mirror`, a door mirror; `Lip` and `Wing`, the spoilers |
+| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `LAMPS`, `BARS`, `DUCKTAIL`, `WING`, `MIRROR` |
 | `body.py` | From `Car.lines` to a solid: smoothing splines along the car (`lines()`), sections (`section()`), the skin as points (`grid()`), `full()` (no wheel arches), `shape()` (with them) |
 | `surface.py` | One bicubic surface through a grid (`bicubic()`, the only function that uses the CAD kernel directly), the solid under it (`closed()`), the grid moved inwards for a shell (`inside()`) |
 | `skin.py` | Finds points of a view on the surface (`Skin.from_side()`, `from_top()`, and `around_front()` and `around_rear()` for strips that bend round the nose and the tail), and lays a piece of the surface flat (`unroll()`, which also returns the strain) |
 | `panels.py` | The thin black parts, windows and trim: `outline()`, `visible()` (where the body has a skin), the pocket in the body (`pocket()`, `pockets()`), the flat part as it prints (`pane()`), and the part in its place for the renders (`fitted()`); for a lamp, the windows (`lights()`) and the white piece (`backing()`) |
 | `bar.py` | The sensor bar and the light bar, which print standing and curved: the layers (`layers()`), the colours (`changes()`), the part (`make_bar()`), the pocket, and `on_car()` for the renders |
 | `spoiler.py` | The ducktail (`make_lip()`, joined to the body in `body.full()`), and the wing: a flat plate (`make_wing()`) on a seat of the body (`make_seat()`); `fitted()` for the renders |
+| `mirror.py` | The door mirrors: the housing, the arm with its two tongues, the glass, the hole in the body (`hole()`), the slot in the side window (`slot()`); `on_car()` for the renders |
 | `wheels.py` | Tyres, rims (`spokes()`, one fifth of the rim as numbers; black, then grey after one M600), axles; `on_car()` for the renders |
 | `chassis.py` | The floor with the bearings of the axles, the slots for the axles in the body (`tunnels()`), and the fit gauge |
 | `shell.py` | The body as it prints (`make_body()`, `print_pose()`): hollow, with a vault inside (`SLOPE`, 50°: at 45° PrusaSlicer wants support under its ridge at 0.2 mm layers) and a room for each wheel; `supports()`, its overhangs |
@@ -168,6 +169,15 @@ uv run cars3d render [--scale N]    # PNG previews
 - **The ducktail is a solid of its own, joined to the body.** The surface of the body has one height for each point of the plan, so it cannot hang over. The lower side of the lip rises at `UNDER` (43°): PrusaSlicer wants support below 40°. The real one is flatter, so the light bar under it must start about 1 mm lower than in reality.
 - **The lip starts `DIVE` under the deck.** When it started exactly on the deck, the two surfaces met almost without an angle, and the joined solid was not valid.
 - **The wing is black** (the photos show it; it is not in the colour of the body) and prints flat with the panes. Its upper face is part of a cylinder by design, so the plate bends to it without strain. Its seat is grey, and stays `SHADOW` (4.5 mm) back from the trailing edge, so that you do not see it from behind.
+
+## How the door mirrors are built
+
+- **Three parts plug together** (`mirror.py`): nothing bends, and nothing is cut to length. The housing prints with the side of the glass on the bed and gets smaller upwards, so it needs no support. A black plate hides that rough side.
+- **The arm runs parallel to the glass,** 21° off the axis across the car. So the hole in the housing is level when it prints. Its tongue for the car lies 2.5 mm further back than the one for the housing: there the side window is higher, and two lines of it are left round the slot in its smallest layer. It is also longer, so that nobody confuses the two ends.
+- **The slot lies where the normals of the skin put it,** not at the x and z of the arm: the pane is laid flat along the normals and cut straight through, but the window leans. With plain x and z, the arm was 0.1 mm too high for the slot at the inner face.
+- **The real arm stands on the door, under the window.** Here it goes through the window: black on black, and the window hides the hole in the body. The roof of this hole stands at 55°: at 45° it passed the probe when the tongue was short, and failed when it was longer, and at 50° it depended on where the layers fell. To try such a thing, cut the part out and probe only that: seconds instead of minutes.
+- **The holes use `wheels.HUB_CLR`,** the tight clearance from the fit gauge. When the owner reports the gauge, both change together.
+- **From about 1:28 on, the walls round the holes are too thin** (`fits()`), and the model has no mirrors.
 
 ## build123d gotchas
 
