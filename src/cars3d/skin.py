@@ -24,7 +24,7 @@ AXIS = {"around_front": -250.0, "around_rear": 500.0}  # x of the axis, from the
 
 
 class Skin:
-    """The left half of the body's surface (printed mm), as functions of a view."""
+    """The right half of the body's surface (printed mm), as functions of a view."""
 
     def __init__(self, car: Car) -> None:
         # the same surface as the body's, so fine that straight lines between its points are
@@ -47,12 +47,12 @@ class Skin:
         return y, z
 
     def from_side(self, x: float, z: float) -> np.ndarray:
-        """The point of the left side at x and z. A section has one y for each z."""
+        """The point of the right side at x and z. A section has one y for each z."""
         ys, zs = self._section(x)
         return np.array([x, np.interp(-z, -zs, ys), z])
 
     def from_top(self, x: float, y: float) -> np.ndarray:
-        """The point of the roof side of the skin at x and y (y < 0 is the right side)."""
+        """The point of the roof side of the skin at x and y (y < 0 is the left side)."""
         ys, zs = self._section(x)
         roof = slice(0, int(ys.argmax()) + 1)
         return np.array([x, y, np.interp(abs(y), ys[roof], zs[roof])])
@@ -106,7 +106,7 @@ class Skin:
         return self._around("around_rear", a, z)
 
     def turned(self, view: str, x: float, z: float) -> float:
-        """a, for a view around the car, of the left point at x and z. At the ends of the car
+        """a, for a view around the car, of the right point at x and z. At the ends of the car
         it is 0, the centre line."""
         if min(abs(x - self.x[0]), abs(x - self.x[-1])) < 1e-6:  # not ==: they are computed
             return 0.0

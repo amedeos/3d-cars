@@ -6,7 +6,7 @@ from build123d import Plane, Rot
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 
-from cars3d import body, export, panels, shell
+from cars3d import body, export, kit, panels, shell
 from cars3d import params as P
 from cars3d.car import Band
 from cars3d.ioniq6 import IONIQ6 as CAR
@@ -112,7 +112,7 @@ def test_the_flat_parts_print_at_every_scale(scale):
 @STRIPS
 def test_a_strip_is_the_same_on_both_sides(band):
     if band.pair:
-        return  # the right one is made by mirroring the left one
+        return  # the left one is made by mirroring the right one
     shape = panels.outline(CAR, band)
     other = affinity.scale(shape, -1, 1, origin=(0, 0))
     assert shape.symmetric_difference(other).area < 1e-3 * shape.area
@@ -232,23 +232,32 @@ def test_a_strip_stops_where_the_body_ends():
         assert shape.distance(Point(CAR.mm(x), CAR.mm(z))) > CAR.mm(r) - 0.05
 
 
-@pytest.mark.parametrize("right, turn", [(False, Rot(90, 0, 0)), (True, Rot(90, 0, 180))])
-def test_the_left_and_the_right_pane_are_not_swapped(right, turn):
+@pytest.mark.parametrize("left, turn", [(False, Rot(90, 0, 0)), (True, Rot(90, 0, 180))])
+def test_the_left_and_the_right_pane_are_not_swapped(left, turn):
     # stand the pane up with its outer face, the top one, away from the car: turning is all
     # you can do with a real pane. Its shape must then be the window's
-    pane = panels.pane(CAR, SIDE, right=right)
+    pane = panels.pane(CAR, SIDE, left=left)
     top, bottom = (max(pane.faces(), key=lambda f, s=s: (s * f.center().Z, f.area))
                    for s in (1, -1))
     assert top.area > bottom.area and top.normal_at().Z == pytest.approx(1)
     standing = turn * Rot(180, 0, 0) * pane
-    outer = max(standing.faces(), key=lambda f: f.center().Y * (-1 if right else 1))
-    assert outer.normal_at().Y == pytest.approx(-1 if right else 1)
+    outer = max(standing.faces(), key=lambda f: f.center().Y * (-1 if left else 1))
+    assert outer.normal_at().Y == pytest.approx(-1 if left else 1)
     outline = panels.outline(CAR, SIDE)
     x0, _, x1, _ = outline.bounds
     wanted = (outline.centroid.x - x0) / (x1 - x0)
     assert abs(wanted - 0.5) > 0.02  # the window has a front and a rear
     box = standing.bounding_box()
     assert (standing.center().X - box.min.X) / box.size.X == pytest.approx(wanted, abs=0.01)
+
+
+def test_the_sides_have_the_names_that_the_driver_gives_them():
+    # the driver looks to the nose (-x), up is z: this is where the right hand points
+    assert tuple(np.cross((-1, 0, 0), (0, 0, 1))) == (0, 1, 0)
+    # the test above turns these two into the windows at y > 0 and at y < 0
+    parts = {item.name: item.part for item in kit._panes(CAR, (SIDE,))}
+    assert parts["side_window_right"] is panels.pane(CAR, SIDE)
+    assert parts["side_window_left"] is panels.pane(CAR, SIDE, left=True)
 
 
 @PANELS
@@ -285,9 +294,9 @@ def test_a_pocket_leaves_a_wall_to_the_empty_inside(panel):
 def test_the_body_with_its_pockets_is_one_valid_part():
     part = shell.make_body(CAR)
     assert part.is_valid and len(part.solids()) == 1
-    left = panels.pocket(CAR, SIDE)
-    assert (part & left).volume == pytest.approx(0, abs=1e-3)
-    assert (part & left.mirror(Plane.XZ)).volume == pytest.approx(0, abs=1e-3)
+    right = panels.pocket(CAR, SIDE)
+    assert (part & right).volume == pytest.approx(0, abs=1e-3)
+    assert (part & right.mirror(Plane.XZ)).volume == pytest.approx(0, abs=1e-3)
 
 
 def test_unroll_keeps_a_cylinder_and_reports_a_sphere():

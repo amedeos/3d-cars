@@ -244,7 +244,7 @@ def gif(frames_items, path, duration=80, per_frame=None, bounce=True, **kw):
             tmp.unlink(missing_ok=True)
 
 
-# the car: from the front and the rear right (the light comes from there), and from the right
+# the car: from the front and the rear left (the light comes from there), and from the left
 # side with nearly parallel rays
 VIEWS = {
     "front": {"elev": 9, "azim": 218, "size": (1200, 640), "distance": 320},

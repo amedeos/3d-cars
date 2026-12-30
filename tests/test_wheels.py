@@ -79,8 +79,8 @@ def test_the_axles_and_the_wheels_turn_freely_in_the_chassis():
 
 @pytest.fixture(scope="module")
 def corners():
-    """The left half of the body around each axle, up to above the wheels: small solids, so
-    that the many cuts below stay quick. The right half is its mirror image."""
+    """The right half of the body around each axle, up to above the wheels: small solids, so
+    that the many cuts below stay quick. The left half is its mirror image."""
     body = shell.make_body(CAR)
     return [body & Pos(CAR.mm(x), 25, 18) * Box(56, 50, 36) for x in CAR.axles]
 
@@ -97,15 +97,15 @@ def test_the_wheels_rub_on_nothing_when_they_move_sideways(corners):
     # an axle slides until a rim meets the chassis; the body is still further away
     floor, play = chassis.on_car(CAR), chassis.PLAY
     for near, first in zip(corners, (0, 7)):
-        left = GEAR[first:first + 3]  # tyre, black and grey part of the left wheel
-        for part in left[:2]:
+        right = GEAR[first:first + 3]  # tyre, black and grey part of the right wheel
+        for part in right[:2]:
             assert not (near & (Pos(0, -play - 0.25, 0) * part))
-        assert not (floor & (Pos(0, -play + 0.02, 0) * left[1]))
-        assert (floor & (Pos(0, -play - 0.1, 0) * left[1])).volume > 0.1  # the chassis stops it
+        assert not (floor & (Pos(0, -play + 0.02, 0) * right[1]))
+        assert (floor & (Pos(0, -play - 0.1, 0) * right[1])).volume > 0.1  # the chassis stops it
 
 
 def test_the_chassis_can_only_sit_in_one_place(corners):
-    # half a millimetre to the front, to the rear or to the left, and it hits the body
+    # half a millimetre to the front, to the rear or to the right, and it hits the body
     floor = chassis.on_car(CAR)
     for dx, dy in ((0.5, 0), (-0.5, 0), (0, 0.5)):
         moved = Pos(dx, dy, 0) * floor

@@ -8,7 +8,7 @@ length: the arm has a tongue at each end, one for the car and one for the housin
   when they print; each has a pointed roof. The hole in the body lies behind the side window, and
   the window has a slot for the tongue. The shoulders of the arm set the distance.
 
-The left mirror is drawn; the right one is its mirror image. The frame of a mirror: u along the
+The right mirror is drawn; the left one is its mirror image. The frame of a mirror: u along the
 glass, away from the car, w from the glass forwards, and z upwards.
 """
 
@@ -51,7 +51,7 @@ def _axes(car: Car):
 
 def to_car(car: Car) -> Plane:
     """The plane of the glass: from the print pose of the housing (x = u, y = z, z = w) to its
-    place on the left side of the car."""
+    place on the right side of the car."""
     origin, u, w = _axes(car)
     # y of the print pose runs down: a frame with y up would be the mirror image
     return Plane(origin=(*origin, 0), x_dir=(*u, 0), z_dir=(*w, 0))
@@ -116,7 +116,7 @@ def _skin_u(car: Car, w: float, z: float, under: float = 0.0) -> float:
 
 @cache
 def arm_outline(car: Car) -> Polygon:
-    """The arm from above, on the left side: points (u, w)."""
+    """The arm from above, on the right side: points (u, w)."""
     w, z = arm_w(), car.mm(car.mirror.arm)
     half, wide = TONGUE[0] / 2, TONGUE[0] / 2 + SHOULDER
     low = z - TONGUE[1] / 2  # the door leans in: the arm meets it with its lower edge
@@ -145,7 +145,7 @@ def make_arm(car: Car) -> Part:
 
 @cache
 def hole(car: Car) -> Part:
-    """The hole for the tongue in the left side of the body, from outside the skin inwards."""
+    """The hole for the tongue in the right side of the body, from outside the skin inwards."""
     origin, along, ahead = _axes(car)
     w, z = arm_w() - BACK, car.mm(car.mirror.arm)
     half, a = TONGUE[0] / 2 + CLR, TONGUE[1] / 2 + CLR
@@ -171,7 +171,7 @@ def _over(car: Car, point: np.ndarray) -> tuple[float, float]:
 
 @cache
 def slot(car: Car) -> Polygon:
-    """The slot for the tongue in the left side window: points (x, z) of the side view."""
+    """The slot for the tongue in the right side window: points (x, z) of the side view."""
     origin, along, ahead = _axes(car)
     w, z = arm_w() - BACK, car.mm(car.mirror.arm)
     half, a = TONGUE[0] / 2 + SLOT_CLR, TONGUE[1] / 2 + SLOT_CLR
@@ -214,7 +214,7 @@ def fits(car: Car) -> bool:
 
 @cache
 def on_car(car: Car) -> list[tuple[Part, str]]:
-    """Housing, arm and glass of the left mirror in their places, for the renders."""
+    """Housing, arm and glass of the right mirror in their places, for the renders."""
     place = to_car(car).location
     origin, along, ahead = _axes(car)
     z = car.mm(car.mirror.arm)

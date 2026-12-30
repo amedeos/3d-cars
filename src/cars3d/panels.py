@@ -125,7 +125,7 @@ def edges(car: Car, band: Band) -> np.ndarray:
         curves.append(PchipInterpolator(a, z))
         low, high = max(low, a[0]), min(high, a[-1])
     # at least one station every SECTION, and more where an edge bends. Without a pair, on the
-    # left half only: the right half gets the same ones
+    # right half only: the left half gets the same ones
     start = low if band.pair else 0.0
     fine = np.linspace(start, high, 801)
     wanted = set(np.linspace(start, high, max(5, round((high - start) / SECTION[band.view]) + 1)))
@@ -301,7 +301,7 @@ def _floor(car: Car, deep: float) -> Solid:
 
 @cache
 def pocket(car: Car, panel: Panel | Band) -> Part:
-    """What the pocket takes from the body (on the left side, for a pair), a little higher
+    """What the pocket takes from the body (on the right side, for a pair), a little higher
     than the skin."""
     tool = _band_tool if isinstance(panel, Band) else _window_tool
     return Part() + tool(car, panel) - _floor(car, depth(panel))
@@ -459,8 +459,8 @@ def lights_on_car(car: Car, lamp: Lamp) -> Part:
 
 
 @cache
-def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
-    """A pane as it prints: the outer face on top. `right`: the right one of a pair."""
+def pane(car: Car, panel: Panel | Band, left: bool = False) -> Part:
+    """A pane as it prints: the outer face on top. `left`: the left one of a pair."""
     to_flat, _ = flat(car, panel)
     layers = []
     for k, step in enumerate(_layers(car, panel)):
@@ -481,9 +481,9 @@ def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
     if isinstance(panel, Lamp):
         part -= [Pos(0, 0, -1) * _prism(shapely.set_precision(shape, GRID), thick(panel) + 2)
                  for _, shape in lights(car, panel)]
-    # Now the outer face is at z = 0. From outside, the left flank has the front of the car on
+    # Now the outer face is at z = 0. From outside, the right flank has the front of the car on
     # its right; seen from the inside, as here from above, on its left, as x runs.
-    if right:
+    if left:
         part = part.mirror(Plane.YZ)
     part = Pos(0, 0, thick(panel)) * Rot(180, 0, 0) * part  # turned over: the outer face on top
     centre = part.bounding_box().center()

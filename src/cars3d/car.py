@@ -1,7 +1,7 @@
 """A car: its real dimensions, the scale, and the frame that every module uses.
 
 Frame (printed mm, after the scale): x runs from the nose (x = 0) to the tail, y from the
-car's right side (y < 0) to its left side (y > 0), z up from the ground (z = 0). The car is
+car's left side (y < 0) to its right side (y > 0), z up from the ground (z = 0). The car is
 symmetric about y = 0.
 """
 
@@ -14,8 +14,8 @@ INCH = 25.4
 class Panel:
     """A window with its black frame: a thin part that lies on the skin (real mm).
 
-    `outline` is drawn in a view: "from_side" (x, z of the left flank) or "from_top" (x, y; the
-    left half, and the panel goes on across the centre line).
+    `outline` is drawn in a view: "from_side" (x, z of the right flank) or "from_top" (x, y; the
+    right half, and the panel goes on across the centre line).
     """
 
     name: str
@@ -31,7 +31,7 @@ class Panel:
 class Band:
     """A piece of black trim: a thin strip between a lower and an upper edge (real mm).
 
-    Both edges are points (x, z) along the left side. `view` says what the strip follows: the
+    Both edges are points (x, z) along the right side. `view` says what the strip follows: the
     flank ("from_side"), or the corner round the nose or the tail ("around_front",
     "around_rear"). There, x = 0 or x = length is the centre line, and without `pair` the strip
     goes on across it. An edge may lie under the body or in a wheel arch: the strip stops where
@@ -54,7 +54,7 @@ class Lamp(Band):
     them. Both are thin and bend on their own.
 
     `lit` holds the windows as rectangles (s0, t0, s1, t1): s runs along the strip from 0 to 1, from the front
-    to the rear of the left side, or from the right to the left across the car; t runs from the
+    to the rear of the right side, or from the left to the right across the car; t runs from the
     lower edge (0) to the upper one (1). The most important ones come first: on a small model,
     a window too close to one before it is left out.
     """
@@ -92,7 +92,7 @@ class Wing:
     """A wing behind the rear window, in black (real mm). Its upper face is straight along
     the car, from `front` to `rear`, and curved across it."""
 
-    outline: tuple[tuple[float, float], ...]  # the left half in the top view: x, y
+    outline: tuple[tuple[float, float], ...]  # the right half in the top view: x, y
     front: tuple[float, float]  # x, z of the upper face on the centre line
     rear: tuple[float, float]
     crown: tuple[float, float]  # y, and how much lower the face is there
@@ -100,7 +100,7 @@ class Wing:
 
 @dataclass(frozen=True)
 class Mirror:
-    """A door mirror on a flat arm (real mm). The left one; the right one is its mirror image."""
+    """A door mirror on a flat arm (real mm). The right one; the left one is its mirror image."""
 
     window: str  # the name of the side window through which the arm goes
     glass: tuple[tuple[float, float], tuple[float, float]]  # x, y of its inner and outer end

@@ -68,7 +68,7 @@ def vault(car: Car) -> Solid:
 
 def _behind_arch(car: Car, x: float, z: float) -> float:
     """y of the inner side of the wall at x and z (printed mm, frame of the car)."""
-    grid = inside(body.grid(car), WALL)[:, body.grid(car).shape[1] // 2:]  # the left half
+    grid = inside(body.grid(car), WALL)[:, body.grid(car).shape[1] // 2:]  # the right half
     ys, zs = (np.array([np.interp(x, column[:, 0], column[:, k]) for column in
                         grid.transpose(1, 0, 2)]) for k in (1, 2))
     down = slice(0, int(ys.argmax()) + 1)  # from the roof to the widest point
@@ -151,7 +151,7 @@ def supports(car: Car) -> tuple[Support, ...]:
                                      ("front", "rear")):
         x, r, top = car.mm(x), car.mm(r), car.mm(z + r) - down
         back = car.mm(track / 2 - car.tyre[0] / 2) - WHEEL_SIDE
-        for side, y0, y1 in (("right", -wide, -back), ("left", back, wide)):
+        for side, y0, y1 in (("left", -wide, -back), ("right", back, wide)):
             foot = (y0, y1 + 8) if y1 < 0 else (y0 - 8, y1)  # the branches lean inwards
             out.append(Support(f"{end} {side} arch",
                                (x - r - 8, foot[0], 0, x + r + 8, foot[1], top + 0.5),

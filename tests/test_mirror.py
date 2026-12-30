@@ -93,9 +93,9 @@ def test_the_window_hides_the_hole(door):
 
 def test_the_side_window_has_a_slot_for_the_arm():
     slot = mirror.slot(CAR)
-    for right in (False, True):
-        whole = panels.pane(replace(CAR, mirror=None), WINDOW, right=right)
-        pane = panels.pane(CAR, WINDOW, right=right)
+    for left in (False, True):
+        whole = panels.pane(replace(CAR, mirror=None), WINDOW, left=left)
+        pane = panels.pane(CAR, WINDOW, left=left)
         assert len(pane.solids()) == 1
         lost = (whole.volume - pane.volume) / panels.thick(WINDOW)
         assert lost == pytest.approx(slot.area, rel=0.15)  # the side view is not square to it
@@ -140,7 +140,8 @@ def test_the_plates_hold_both_mirrors(monkeypatch):
     made = {p.name: p for p in kit.plates(CAR)}
     housings = made["mirrors_anthracite"]
     assert housings.profile == plate.FINE and not housings.changes
-    left, right = (item.part for item in housings.items)
+    right, left = (item.part for item in housings.items)
+    assert [item.name for item in housings.items] == ["mirror_right", "mirror_left"]
     # one is the mirror image of the other. (A boolean of two equal parts takes gigabytes.)
     assert left.volume == pytest.approx(right.volume)
     for part in (left, right):
