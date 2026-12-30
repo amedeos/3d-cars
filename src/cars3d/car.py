@@ -50,17 +50,31 @@ class Band:
 
 @dataclass(frozen=True)
 class Lamp(Band):
-    """A strip of black glass with lights on it, which rise in another filament.
+    """A strip of black glass with windows, over a piece in another filament that shines through
+    them. Both are thin and bend on their own.
 
-    `lit` holds rectangles (s0, t0, s1, t1): s runs along the strip from 0 to 1, from the front
+    `lit` holds the windows as rectangles (s0, t0, s1, t1): s runs along the strip from 0 to 1, from the front
     to the rear of the left side, or from the right to the left across the car; t runs from the
     lower edge (0) to the upper one (1). The most important ones come first: on a small model,
-    a light too close to one before it is left out.
+    a window too close to one before it is left out.
     """
 
     colour: str = "white"
-    light_layers: int = 2
+    light_layers: int = 4  # of the piece underneath: white needs them on a dark body
     lit: tuple[tuple[float, float, float, float], ...] = ()
+
+
+@dataclass(frozen=True)
+class Bar(Band):
+    """A strip of black glass across the whole car, with a light along it. It prints standing on
+    its lower edge, already curved, so this edge must lie in a plane.
+
+    `light` is the part of the height that shines, in the middle of the car: from its lower
+    edge (0) to its upper one (1).
+    """
+
+    colour: str = "red"
+    light: tuple[float, float] = (0.0, 1.0)
 
 
 @dataclass(frozen=True)
@@ -106,6 +120,7 @@ class Car:
     windows: tuple[Panel, ...] = ()
     trim: tuple[Band, ...] = ()
     lamps: tuple[Lamp, ...] = ()
+    bar: Bar | None = None
     lip: Lip | None = None
     wing: Wing | None = None
     scale: float = 24.0  # 24 means 1:24

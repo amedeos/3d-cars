@@ -13,6 +13,7 @@ edge of its pocket in the standing body are both steep enough to print without s
 leans inwards, and 25 degrees are enough; the lower flank leans outwards and needs 50.
 """
 
+from dataclasses import dataclass, replace
 from functools import cache
 from itertools import pairwise
 
@@ -20,7 +21,7 @@ import numpy as np
 import shapely.affinity
 from build123d import Face, Part, Plane, Polyline, Pos, Rot, Shell, Solid, Wire, extrude, make_face
 from scipy.interpolate import PchipInterpolator
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, MultiPoint, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
 from . import body
@@ -50,19 +51,35 @@ LONG = 6.0  # the longest of these edges (mm): the skin curves under them
 # panel is up to 3.5 mm higher in the middle, and the windscreen is hollow near its base
 BELOW, OVER, ENDS = 0.2, 0.3, 6.0
 THIN_SHARE = 0.05  # of a layer may be thinner than a line: its corners
-LIGHT_W = 0.5  # the least width of a light (mm)
-LIGHT_EDGE = 0.35  # the lights stay this far inside the edge of the glass (mm)
+# A lamp: the glass has windows, and rests on a ledge round the deeper pocket of the coloured
+# piece under it (mm)
+LIGHT_W = 0.5  # the least width of a window
+BAR_W = 0.5  # the least width of the glass between two windows
+LEDGE = 0.4
+OVERLAP = 0.15  # of the coloured piece behind the glass, round every window
 CRUMB = 0.05  # smaller pieces of a layer are left out (mm2)
 GROOVE = (P.MIN_GAP, P.LAYER)  # width and depth of the lines in the outer face
+
+
+@dataclass(frozen=True)
+class Backing(Band):
+    """The coloured piece under the glass of a lamp."""
 
 
 def thick(panel: Panel | Band) -> float:
     return P.layers(panel.layers)
 
 
+def outer(panel: Panel | Band) -> float:
+    """How far the outer face of a panel lies under the skin."""
+    if isinstance(panel, Backing):  # under the glass of its lamp, and the glue of the glass
+        return P.layers(Band.layers) + GLUE - PROUD
+    return -PROUD if isinstance(panel, Band) else 0.0
+
+
 def depth(panel: Panel | Band) -> float:
     """Of the pocket."""
-    return thick(panel) + GLUE - (PROUD if isinstance(panel, Band) else 0)
+    return outer(panel) + thick(panel) + GLUE
 
 
 def _shrink(panel: Panel | Band, h: float) -> float:
@@ -215,15 +232,20 @@ def _window_tool(car: Car, panel: Panel) -> Solid:
                         for t in triangles]))
 
 
+def _least(band: Band) -> float:
+    """The least width of a strip: narrower, the slopes of its two edges meet above the floor of
+    its pocket."""
+    return 0.1 + 1.2 * depth(band) * sum(np.tan(np.radians(d)) for d in (band.draft, LOWER_DRAFT))
+
+
 @cache
 def fits(car: Car, panel: Panel | Band) -> bool:
-    """The panel is wide enough to print at this scale. The slopes of a strip's two edges must
-    not meet above the floor of its pocket, and no layer may be narrower than a line."""
+    """The panel is wide enough to print at this scale: a strip is wider than _least(), and none
+    of its layers is narrower than a line."""
     if not isinstance(panel, Band):
         return True
     lift = getattr(skin(car), panel.view)
-    slopes = sum(np.tan(np.radians(d)) for d in (panel.draft, LOWER_DRAFT))
-    if any(np.linalg.norm(lift(a, high) - lift(a, low)) < 0.1 + 1.2 * depth(panel) * slopes
+    if any(np.linalg.norm(lift(a, high) - lift(a, low)) < _least(panel)
            for a, low, high in edges(car, panel)):
         return False
     for layer in _layers(car, panel):
@@ -231,7 +253,7 @@ def fits(car: Car, panel: Panel | Band) -> bool:
         wide = layer.buffer(-r).buffer(r)  # without the parts that the slicer would drop
         if len(polygons(wide)) != 1 or wide.area < (1 - THIN_SHARE) * layer.area:
             return False
-    return not isinstance(panel, Lamp) or bool(lights(car, panel))
+    return True
 
 
 def used(car: Car) -> tuple[Panel | Band, ...]:
@@ -289,8 +311,12 @@ def pocket(car: Car, panel: Panel | Band) -> Part:
 def pockets(car: Car) -> Part:
     out = Part()
     for panel in used(car):
-        cut = pocket(car, panel)
-        out += [cut, cut.mirror(Plane.XZ)] if panel.pair else cut
+        pieces = [panel]
+        if isinstance(panel, Lamp) and lights(car, panel):
+            pieces.append(backing(car, panel))
+        for piece in pieces:
+            cut = pocket(car, piece)
+            out += [cut, cut.mirror(Plane.XZ)] if piece.pair else cut
     return out
 
 
@@ -343,7 +369,7 @@ def _layers(car: Car, panel: Panel | Band) -> list[BaseGeometry]:
                              for line in getattr(top, "geoms", [top])])
     layers = []
     for k in range(panel.layers):
-        lowest = max(0.0, (k + 1) * P.LAYER - PROUD)  # of this layer, under the skin
+        lowest = max(0.0, outer(panel) + (k + 1) * P.LAYER)  # of this layer, under the skin
         layers.append((CLEAR + lowest * np.tan(np.radians(LOWER_DRAFT)),
                        CLEAR + _shrink(panel, lowest)))
     # nor may a layer reach further over the next one than the nozzle can print
@@ -353,13 +379,43 @@ def _layers(car: Car, panel: Panel | Band) -> list[BaseGeometry]:
     return [smaller(rest) - top.buffer(at_top) for rest, at_top in layers]
 
 
-def light_height(lamp: Lamp) -> float:
-    """How far the lights stand out of the glass."""
-    return P.layers(lamp.light_layers)
+@cache
+def backing(car: Car, lamp: Lamp) -> Backing | None:
+    """The coloured piece under the glass of a lamp: only as large as its windows need, because
+    it is thicker than the glass, and the fender bends most round the upper edge of a headlight.
+    None on a model so small that it does not fit: then the lamp is plain black glass."""
+    a, low, high = edges(car, lamp).T
+    lift, scale, length = getattr(skin(car), lamp.view), car.scale, a[-1] - a[0]
+    windows = MultiPoint([(s, t) for s0, t0, s1, t1 in lamp.lit for s in (s0, s1)
+                          for t in (t0, t1)]).convex_hull
+    s0, _, s1, _ = windows.bounds
+    # its outer face is smaller than its pocket, by the play and by the slopes of the pocket
+    deep = P.layers(Band.layers) + GLUE - PROUD + P.LAYER
+    around = CLEAR + OVERLAP + 0.2
+    under, over = (around + deep * np.tan(np.radians(d)) for d in (LOWER_DRAFT, lamp.draft))
+    piece = Backing(f"{lamp.name}_light", lamp.view, (), (), pair=lamp.pair,
+                    layers=lamp.light_layers, draft=lamp.draft)
+    least = _least(piece) + 0.3
+    lower, upper = [], []
+    for s in np.linspace(s0 - under / length, s1 + under / length, 15):
+        b = a[0] + s * length
+        cut = windows & LineString([(np.clip(s, s0, s1), -1), (np.clip(s, s0, s1), 2)])
+        p, q = np.interp(b, a, low), np.interp(b, a, high)
+        tall = np.linalg.norm(lift(b, q) - lift(b, p))
+        t0, t1 = cut.bounds[1] - under / tall, cut.bounds[3] + over / tall
+        more = max(0.0, least / tall - (t1 - t0)) / 2
+        t0, t1 = max(t0 - more, LEDGE / tall), min(t1 + more, 1 - LEDGE / tall)
+        if not (0 < s < 1 and t0 < t1):
+            return None
+        for edge, t in ((lower, t0), (upper, t1)):
+            z = p + t * (q - p)
+            edge.append((float(lift(b, z)[0]) * scale, float(z) * scale))
+    piece = replace(piece, lower=tuple(lower), upper=tuple(upper))
+    return piece if fits(car, piece) else None
 
 
 def _light(car: Car, lamp: Lamp, light: tuple[float, float, float, float]) -> np.ndarray:
-    """A light of a lamp as a strip of its own, in the same form as edges(), at least a little
+    """A window of a lamp as a strip of its own, in the same form as edges(), at least a little
     wider than a line everywhere."""
     s0, t0, s1, t1 = light
     a, low, high = edges(car, lamp).T
@@ -376,47 +432,30 @@ def _light(car: Car, lamp: Lamp, light: tuple[float, float, float, float]) -> np
 
 @cache
 def lights(car: Car, lamp: Lamp) -> list[tuple[np.ndarray, Polygon]]:
-    """The lights that can be printed at this scale: each as a strip on the car, and laid flat.
-    One that would touch a light before it, or the edge of the glass, is left out."""
-    to_flat, _ = flat(car, lamp)
-    room = _layers(car, lamp)[0].buffer(-LIGHT_EDGE)
+    """The windows that can be printed at this scale: each as a strip on the car, and laid flat
+    with the glass. One that is not wholly over the coloured piece, or too close to a window
+    before it, is left out."""
+    piece = backing(car, lamp)
+    if piece is None:
+        return []
+    on_glass, on_piece = flat(car, lamp)[0], flat(car, piece)[0]
+    room = _layers(car, piece)[0].buffer(-OVERLAP)
     kept: list[tuple[np.ndarray, Polygon]] = []
     for light in lamp.lit:
         table = _light(car, lamp, light)
-        # shorter, where the glass gets too narrow for it, but only at its ends: a light that lost
-        # its middle would shine on one side of the car only
-        across = [LineString(to_flat(np.array([[a, low], [a, high]]))) for a, low, high in table]
-        narrow = [k for k, line in enumerate(across)
-                  if (line & room).length <= 0.75 * line.length]
-        middle = (len(table) - 1) / 2
-        if middle in narrow or middle - 0.5 in narrow or middle + 0.5 in narrow:
-            continue
-        first = max((k + 1 for k in narrow if k < middle), default=0)
-        last = min((k for k in narrow if k > middle), default=len(table))
-        if last - first < max(3, len(table) / 3):
-            continue
-        table = table[first:last]
-        ring = Polygon([*table[:, [0, 1]], *table[::-1, [0, 2]]]).segmentize(STEP)
-        shape = Polygon(to_flat(_corners(ring)))
-        inside = shape & room
-        printed = inside.buffer(-P.MIN_STROKE / 2).buffer(P.MIN_STROKE / 2)
-        if (len(polygons(printed)) == 1 and printed.area > 0.7 * shape.area
-                and printed.length / 2 > 2 * P.LINE_W
-                and all(printed.distance(other) > P.MIN_GAP for _, other in kept)):
-            kept.append((table, polygons(printed)[0]))
+        ring = _corners(Polygon([*table[:, [0, 1]], *table[::-1, [0, 2]]]).segmentize(STEP))
+        shape = Polygon(on_glass(ring))
+        if (visible(car, piece).contains(Polygon(ring))  # else it cannot be laid flat with it
+                and room.contains(Polygon(on_piece(ring)))
+                and all(shape.distance(other) >= BAR_W for _, other in kept)):
+            kept.append((table, shape))
     return kept
-
-
-def light_change(panel: Lamp) -> tuple[float, str]:
-    """The colour change of a lamp's plate: before the first layer of its lights."""
-    return P.layer_top(thick(panel)), panel.colour
 
 
 @cache
 def lights_on_car(car: Car, lamp: Lamp) -> Part:
-    """The lights in their place, for the renders: they stand out of the lamp."""
-    out = Part() + [_band_tool(car, lamp, table) for table, _ in lights(car, lamp)]
-    return out - body.full(car)
+    """The coloured piece in its place, for the renders: it fills its pocket up to the glass."""
+    return pocket(car, backing(car, lamp)) & _floor(car, depth(lamp))
 
 
 @cache
@@ -436,9 +475,8 @@ def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
         path = LineString(to_flat(np.array(dense.coords))).buffer(wide / 2, cap_style="flat")
         cut = make_face(Polyline(*[(*p, 0) for p in path.exterior.coords[:-1]], close=True))
         part -= extrude(cut, amount=deep, dir=(0, 0, 1))
-    if isinstance(panel, Lamp):  # on the outer face, which is at z = 0 and looks down here
-        high = light_height(panel)
-        part += [Pos(0, 0, -high) * _prism(shapely.set_precision(shape, GRID), high + 0.01)
+    if isinstance(panel, Lamp):
+        part -= [Pos(0, 0, -1) * _prism(shapely.set_precision(shape, GRID), thick(panel) + 2)
                  for _, shape in lights(car, panel)]
     # Now the outer face is at z = 0. From outside, the left flank has the front of the car on
     # its right; seen from the inside, as here from above, on its left, as x runs.
@@ -453,4 +491,6 @@ def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
 def fitted(car: Car, panel: Panel | Band) -> Part:
     """The pane in its pocket, for the renders: exactly the space of the pocket."""
     part = pocket(car, panel) & body.full(car)
+    if isinstance(panel, Lamp) and lights(car, panel):
+        part -= [_band_tool(car, panel, table) for table, _ in lights(car, panel)]
     return part if panel.view == "from_top" else part - body.arches(car)

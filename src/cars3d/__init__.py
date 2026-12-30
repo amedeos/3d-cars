@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> None:
 
 def _run(command: str, car) -> int:
     if command == "list":
-        from . import wheels
+        from . import bar, wheels
         from .filaments import SHELF
         from .kit import plates
         from .panels import fits, lights
@@ -48,6 +48,8 @@ def _run(command: str, car) -> int:
                               for i in plate.items)
             print(f"{plate.name:40s} {' -> '.join(colours):20s} {parts}")
         missing = [p.name for p in car.panels if not fits(car, p)]
+        if car.bar and not bar.fits(car):
+            missing.append(car.bar.name)
         if not wheels.fits(car):
             missing += ["wheels", "chassis"]
         if missing:
