@@ -255,10 +255,10 @@ VIEWS = {
 
 
 def car_items(car: Car) -> list:
-    """(solid, filament) of the body, its glass, and plain discs where the wheels go."""
+    """(solid, filament) of the body, its black panels, and plain discs where the wheels go."""
     from build123d import Cylinder, Plane, Pos, Rot
 
-    from .glass import fitted
+    from .panels import fitted, used
     from .shell import make_body
     from .spoiler import fitted as fitted_wing
 
@@ -266,14 +266,14 @@ def car_items(car: Car) -> list:
     wheels = [(Pos(car.mm(x), side * car.mm(track) / 2, r) * Rot(90, 0, 0) * Cylinder(r, width),
                "black") for x, track in zip(car.axles, (car.front_track, car.rear_track))
               for side in (1, -1)]
-    glass = []
-    for window in car.windows:
-        glass.append((fitted(car, window), "black"))
-        if window.pair:
-            glass.append((fitted(car, window).mirror(Plane.XZ), "black"))
+    black = []
+    for panel in used(car):
+        black.append((fitted(car, panel), "black"))
+        if panel.pair:
+            black.append((fitted(car, panel).mirror(Plane.XZ), "black"))
     if car.wing:
-        glass.append((fitted_wing(car), "black"))
-    return [(make_body(car), car.body_colour), *glass, *wheels]
+        black.append((fitted_wing(car), "black"))
+    return [(make_body(car), car.body_colour), *black, *wheels]
 
 
 def images(car: Car, out: Path = OUT):

@@ -17,7 +17,7 @@ from build123d import Box, Cylinder, Part, Polyline, Pos, Rot, Solid, Wire, extr
 from . import body
 from . import params as P
 from .car import Car
-from .glass import pockets
+from .panels import pockets
 from .plate import Support
 from .surface import closed, inside
 

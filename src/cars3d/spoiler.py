@@ -3,7 +3,7 @@
 - The ducktail is a lip of the body, in its colour. The surface of the body cannot hang over
   (body.py builds it from sections across the car), so the lip is a solid of its own, joined to
   the body. Its lower side rises at UNDER, so it prints without support.
-- The wing is a thin black plate, like the panes (glass.py): it prints flat, its upper face on
+- The wing is a thin black plate, like the panes (panels.py): it prints flat, its upper face on
   top and ironed, and bends a little. It lies on a seat, a flat step that the body carries
   behind the rear window. The seat stays back under the trailing edge, in its shadow.
 """

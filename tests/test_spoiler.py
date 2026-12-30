@@ -5,7 +5,7 @@ import pytest
 from build123d import Box, Pos
 from shapely.geometry import Point
 
-from cars3d import body, export, glass, spoiler
+from cars3d import body, export, panels, spoiler
 from cars3d import params as P
 from cars3d.ioniq6 import IONIQ6 as CAR
 from cars3d.skin import skin
@@ -45,7 +45,7 @@ def test_the_wing_lies_on_its_seat_and_touches_nothing_else():
     assert wing.distance_to(spoiler.make_seat(CAR)) == pytest.approx(spoiler.SEAT_GLUE, abs=0.02)
     rear_window = CAR.windows[-1]
     assert rear_window.name == "rear_window"
-    assert not (wing & glass.fitted(CAR, rear_window))
+    assert not (wing & panels.fitted(CAR, rear_window))
 
 
 def test_the_seat_stays_in_the_shadow_of_the_wing():

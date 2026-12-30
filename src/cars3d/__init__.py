@@ -36,6 +36,7 @@ def _run(command: str, car) -> int:
     if command == "list":
         from .filaments import SHELF
         from .kit import plates
+        from .panels import fits
 
         print(f"{car.title}, 1:{car.scale:g}, {car.mm(car.length):.0f} mm long")
         used = []
@@ -45,6 +46,9 @@ def _run(command: str, car) -> int:
             parts = ", ".join(i.name + (f" x{i.copies}" if i.copies > 1 else "")
                               for i in plate.items)
             print(f"{plate.name:40s} {' -> '.join(colours):20s} {parts}")
+        missing = [p.name for p in car.panels if not fits(car, p)]
+        if missing:
+            print(f"left out, too narrow to print at 1:{car.scale:g}: {', '.join(missing)}")
         buy = sorted(set(used) - set(SHELF))
         print(f"to buy: {', '.join(buy) or 'nothing'}")
         return 0
