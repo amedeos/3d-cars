@@ -318,6 +318,16 @@ def test_the_lights_that_are_printed_can_be_printed(scale, headlight, tail_light
             assert light.distance(under.exterior) > panels.LIGHT_EDGE - 0.02
 
 
+@pytest.mark.parametrize("scale", [18, 24, 36, 43, 48, 49, 50, 51, 55])
+def test_the_tail_light_is_the_same_on_both_sides_of_the_car(scale):
+    car = replace(CAR, scale=scale)
+    tail = next(lamp for lamp in car.lamps if lamp.name == "tail_light")
+    a = panels.edges(car, tail)[:, 0]
+    for table, _ in panels.lights(car, tail):  # none at all is fine: `cars3d list` says so
+        assert table[[0, -1], 0].mean() == pytest.approx(a[[0, -1]].mean(), abs=0.05)
+    assert bool(panels.lights(car, tail)) == panels.fits(car, tail) == (scale <= 48)
+
+
 @LAMPS
 def test_a_lamp_changes_colour_where_its_lights_start(lamp):
     z, filament = panels.light_change(lamp)

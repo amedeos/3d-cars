@@ -383,14 +383,19 @@ def lights(car: Car, lamp: Lamp) -> list[tuple[np.ndarray, Polygon]]:
     kept: list[tuple[np.ndarray, Polygon]] = []
     for light in lamp.lit:
         table = _light(car, lamp, light)
-        # shorter, where the glass gets too narrow for it: the longest run that fits
+        # shorter, where the glass gets too narrow for it, but only at its ends: a light that lost
+        # its middle would shine on one side of the car only
         across = [LineString(to_flat(np.array([[a, low], [a, high]]))) for a, low, high in table]
-        fits_here = [(line & room).length > 0.75 * line.length for line in across]
-        runs = np.split(np.arange(len(table)), np.nonzero(~np.array(fits_here))[0])
-        run = max(([k for k in r if fits_here[k]] for r in runs), key=len)
-        if len(run) < max(3, len(table) / 3):
+        narrow = [k for k, line in enumerate(across)
+                  if (line & room).length <= 0.75 * line.length]
+        middle = (len(table) - 1) / 2
+        if middle in narrow or middle - 0.5 in narrow or middle + 0.5 in narrow:
             continue
-        table = table[run]
+        first = max((k + 1 for k in narrow if k < middle), default=0)
+        last = min((k for k in narrow if k > middle), default=len(table))
+        if last - first < max(3, len(table) / 3):
+            continue
+        table = table[first:last]
         ring = Polygon([*table[:, [0, 1]], *table[::-1, [0, 2]]]).segmentize(STEP)
         shape = Polygon(to_flat(_corners(ring)))
         inside = shape & room
