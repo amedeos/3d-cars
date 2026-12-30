@@ -11,18 +11,41 @@ INCH = 25.4
 
 
 @dataclass(frozen=True)
-class Window:
-    """A piece of glass with its black frame, drawn on the skin in one view (real mm)."""
+class Panel:
+    """A window with its black frame: a thin part that lies on the skin (real mm).
+
+    `outline` is drawn in a view: "from_side" (x, z of the left flank) or "from_top" (x, y; the
+    left half, and the panel goes on across the centre line).
+    """
 
     name: str
-    view: str  # "from_side": points (x, z), one window on each side; "from_top": (x, y)
-    outline: tuple[tuple[float, float], ...]  # "from_top": the left half, y >= 0
+    view: str
+    outline: tuple[tuple[float, float], ...]
+    pair: bool = False  # one on each side
     lines: tuple[tuple[tuple[float, float], ...], ...] = ()  # grooves, such as the pillars
+    layers: int = 3
+    draft: float = 25.0  # degrees between its edges and the normal of the skin
 
-    @property
-    def pair(self) -> bool:
-        """The car has one on each side."""
-        return self.view == "from_side"
+
+@dataclass(frozen=True)
+class Band:
+    """A piece of black trim: a thin strip between a lower and an upper edge (real mm).
+
+    Both edges are points (x, z) along the left side. `view` says what the strip follows: the
+    flank ("from_side"), or the corner round the nose or the tail ("around_front",
+    "around_rear"). There, x = 0 or x = length is the centre line, and without `pair` the strip
+    goes on across it. An edge may lie under the body or in a wheel arch: the strip stops where
+    the body does.
+    """
+
+    name: str
+    view: str
+    lower: tuple[tuple[float, float], ...]
+    upper: tuple[tuple[float, float], ...]
+    pair: bool = False
+    layers: int = 2  # thin, to bend round a corner
+    draft: float = 50.0  # of the upper edge: the lower flank leans outwards
+    lines: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -65,7 +88,8 @@ class Car:
     body_colour: str  # a filament
     lines: tuple[tuple[float, ...], ...]  # the shape: one row per station (body.py)
     arches: tuple[tuple[float, float, float], ...]  # x, z, radius of each wheel arch
-    windows: tuple[Window, ...] = ()
+    windows: tuple[Panel, ...] = ()
+    trim: tuple[Band, ...] = ()
     lip: Lip | None = None
     wing: Wing | None = None
     scale: float = 24.0  # 24 means 1:24
@@ -97,6 +121,10 @@ class Car:
     def axles(self) -> tuple[float, float]:
         """x of the front and rear axle (real mm)."""
         return self.front_overhang, self.front_overhang + self.wheelbase
+
+    @property
+    def panels(self) -> tuple[Panel | Band, ...]:
+        return self.windows + self.trim
 
     @property
     def folder(self) -> str:

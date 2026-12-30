@@ -4,7 +4,7 @@ Parametric scale models of real cars, printed as separate parts in their real co
 
 The first car is a **Hyundai Ioniq 6, model year 2023, in Nocturne Gray Metallic, at 1:24** (202 mm long).
 
-**Status: work in progress.** The body is there, without its details: the black trim, the wheels, the mirrors and the lights come next, and they will change it. Do not print it yet.
+**Status: work in progress.** The body, the windows, the spoilers and the black trim are there. The wheels, the mirrors and the lights come next, and they will change the body. Do not print it yet.
 
 ## Requirements and commands
 
@@ -35,6 +35,12 @@ The plates print flat, 0.6 mm thick (the wing 0.8 mm), with the outer face on to
 Each pane bends into its pocket in the body. Try it dry first, with the smooth, wider face outwards. Then put a thin line of glue on the floor of the pocket, press the pane in from the middle to the edges, and hold it for a minute. The side panes are not the same: the thin tip points to the rear, and the small bevel on the edges faces the car.
 
 The wing goes on the step behind the rear window, with its straighter long edge towards the window. It reaches over the step on every side, most of all at the rear.
+
+## The black trim
+
+`trim_black` holds eight strips in black **Prusament PETG**, only 0.4 mm thick: two sills, the sensor bar across the nose, the grille, two side vents, the front lip and the cladding of the rear bumper. It takes 28 minutes and 1 g.
+
+They print flat, with the smooth face on top, and go into their pockets like the windows. The sensor bar, the front lip and the rear cladding bend round the corners of the car: glue the middle first, let it hold, and then work towards the ends. If a strip springs back, warm it for a few seconds with a hair dryer.
 
 ## License and trademarks
 

@@ -12,7 +12,7 @@ compares the model with the drawings. No drawing shows the front or the rear, so
 near both ends, and everything between two lines, come from Hyundai's three-quarter photos.
 """
 
-from .car import Car, Lip, Window, Wing
+from .car import Band, Car, Lip, Panel, Wing
 
 # One row per station, real mm: x, then the lines of the left side from the roof to the sill:
 # z on the centre line; y, z of the edge of the roof or the windscreen; of the top of the side
@@ -72,23 +72,47 @@ LINES = (
 # The windows with their black frames, from the same drawings. The side window runs from the
 # door mirror to the tip behind the rear door, with the pillars between the panes as lines.
 WINDOWS = (
-    Window("side_window", "from_side", (
+    Panel("side_window", "from_side", (
         (1492, 996), (1560, 1050), (1630, 1110), (1700, 1160), (1800, 1225), (1900, 1270),
         (2000, 1310), (2100, 1345), (2200, 1370), (2350, 1390), (2500, 1397), (2700, 1398),
         (2850, 1392), (3000, 1375), (3200, 1340), (3350, 1303), (3500, 1253), (3600, 1215),
         (3700, 1176), (3800, 1131), (3900, 1080), (4000, 1015), (4058, 977), (3900, 1000),
         (3700, 1018), (3500, 1026), (3300, 1032), (3000, 1037), (2700, 1038), (2400, 1033),
         (2200, 1026), (2000, 1019), (1800, 1013), (1650, 1008)),
-        lines=(((2470, 1060), (2585, 1375)), ((2662, 1060), (2692, 1375)),
+        pair=True, lines=(((2470, 1060), (2585, 1375)), ((2662, 1060), (2692, 1375)),
                ((3375, 1275), (3445, 1190), (3428, 1055)))),
-    Window("windscreen", "from_top", (
+    Panel("windscreen", "from_top", (
         (1152, 0), (1158, 200), (1175, 400), (1210, 550), (1255, 650), (1310, 715),
         (1380, 752), (1440, 752), (1600, 712), (1800, 660), (1950, 618), (2025, 608),
         (2000, 540), (1965, 400), (1945, 200), (1935, 0))),
-    Window("rear_window", "from_top", (
+    Panel("rear_window", "from_top", (
         (3633, 0), (3625, 250), (3612, 480), (3608, 560), (3625, 600), (3680, 618),
         (3850, 630), (4000, 636), (4070, 630), (4130, 600), (4190, 540), (4235, 440),
         (4262, 280), (4280, 120), (4285, 0))),
+)
+
+# The black trim. The heights come from the side view; how the parts meet at the nose comes from
+# the photos. Two layers thick, so that they bend round the corners.
+TRIM = (
+    Band("sill", "from_side",
+         lower=((1235, 180), (3440, 180)),
+         upper=((1235, 268), (1800, 275), (2400, 285), (2900, 297), (3130, 308), (3200, 340),
+                (3330, 462), (3440, 480)), pair=True, draft=55),
+    Band("sensor_bar", "around_front",
+         lower=((0, 572), (200, 573), (465, 578)),
+         upper=((0, 612), (200, 614), (465, 620)), draft=42),
+    Band("grille", "around_front",
+         lower=((0, 352), (60, 352), (160, 355)),
+         upper=((0, 425), (60, 424), (160, 420))),
+    Band("side_vent", "around_front",
+         lower=((192, 312), (270, 314), (335, 330), (366, 338)),
+         upper=((192, 530), (240, 512), (300, 450), (350, 392), (366, 377)), pair=True),
+    Band("front_lip", "around_front",
+         lower=((0, 240), (200, 205), (500, 185)),
+         upper=((0, 318), (200, 286), (500, 270))),
+    Band("rear_cladding", "around_rear",
+         lower=((4855, 330), (4800, 295), (4700, 255), (4400, 220), (4150, 190)),
+         upper=((4855, 605), (4790, 600), (4700, 575), (4530, 548), (4150, 527)), draft=62),
 )
 
 # The two spoilers. Plan and heights come from the same drawings; how they curve across the
@@ -119,6 +143,7 @@ IONIQ6 = Car(
     body_colour="anthracite",
     lines=LINES,
     windows=WINDOWS,
+    trim=TRIM,
     lip=DUCKTAIL,
     wing=WING,
     arches=((850, 355, 415), (3800, 340, 415)),

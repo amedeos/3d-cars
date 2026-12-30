@@ -1,7 +1,8 @@
 import pytest
 from build123d import Axis, Cylinder, Pos, Rot
 
-from cars3d import body, shell
+from cars3d import body, panels, shell
+from cars3d import params as P
 from cars3d.ioniq6 import IONIQ6 as CAR
 
 BODY = shell.make_body(CAR)
@@ -13,9 +14,13 @@ def test_the_body_is_one_valid_hollow_part():
 
 
 def test_the_outside_is_the_shape_of_the_car():
-    for size in ("X", "Y", "Z"):
-        assert (getattr(BODY.bounding_box().size, size)
-                == pytest.approx(getattr(body.shape(CAR).bounding_box().size, size), abs=0.01))
+    bare, whole = BODY.bounding_box(), body.shape(CAR).bounding_box()
+    # the trim at the nose and the tail lies in pockets: without it, the body is a bit shorter
+    deepest = max(panels.depth(panel) for panel in CAR.trim)
+    box = 0.05  # the boxes of curved solids are that much too large or too small (mm)
+    assert whole.size.X - 2 * deepest - box < bare.size.X < whole.size.X + box
+    assert whole.size.Y - 2 * deepest - box < bare.size.Y < whole.size.Y + box
+    assert bare.size.Z == pytest.approx(whole.size.Z, abs=box)
 
 
 def test_the_wheels_do_not_touch_the_body():
@@ -40,6 +45,7 @@ def test_no_overhang_lies_in_the_zone_of_another():
 def test_only_the_zones_for_support_have_overhangs():
     part, zones = shell.print_pose(CAR), [s.zone for s in shell.supports(CAR)]
     vertices, triangles = part.tessellate(0.05, 0.1)
+    outside = []
     for a, b, c in triangles:
         p, q, r = vertices[a], vertices[b], vertices[c]
         normal = (q - p).cross(r - p)
@@ -48,5 +54,8 @@ def test_only_the_zones_for_support_have_overhangs():
         middle = (p + q + r) / 3
         if middle.Z < 0.15:  # on the bed
             continue
-        assert any(z[0] <= middle.X <= z[3] and z[1] <= middle.Y <= z[4]
-                   and z[2] <= middle.Z <= z[5] for z in zones), middle
+        if not any(z[0] <= middle.X <= z[3] and z[1] <= middle.Y <= z[4]
+                   and z[2] <= middle.Z <= z[5] for z in zones):
+            outside.append((round(normal.length / 2, 3), middle))
+    # half of the smallest spot that the nozzle can print, one line wide and one line long
+    assert sum(area for area, _ in outside) < P.LINE_W**2 / 2, outside

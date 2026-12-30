@@ -72,12 +72,12 @@ uv run cars3d render [--scale N]    # PNG previews
 |---|---|
 | `src/cars3d/params.py` | Printed millimetres that never scale: the layer grid (`LAYER`, `layers()`, `layer_top()`, `snap_up()`, `on_grid()`), line widths (`lines()`, `MIN_STROKE`, `MIN_GAP`), the bed, `OUT` |
 | `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
-| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Window`, an outline in the side or the top view; `Lip` and `Wing`, the spoilers |
-| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill |
+| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Panel`, a window drawn as an outline; `Band`, a strip of trim between two edges; `Lip` and `Wing`, the spoilers |
+| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `DUCKTAIL`, `WING` |
 | `body.py` | From `Car.lines` to a solid: smoothing splines along the car (`lines()`), sections (`section()`), the skin as points (`grid()`), `full()` (no wheel arches), `shape()` (with them) |
 | `surface.py` | One bicubic surface through a grid (`bicubic()`, the only function that uses the CAD kernel directly), the solid under it (`closed()`), the grid moved inwards for a shell (`inside()`) |
-| `skin.py` | Finds points of a view on the surface (`Skin.from_side()`, `Skin.from_top()`), and lays a piece of the surface flat (`unroll()`, which also returns the strain) |
-| `glass.py` | The windows: `outline()`, the pocket in the body (`pocket()`, `pockets()`), the flat pane as it prints (`pane()`), and the pane in its place for the renders (`fitted()`) |
+| `skin.py` | Finds points of a view on the surface (`Skin.from_side()`, `from_top()`, and `around_front()` and `around_rear()` for strips that bend round the nose and the tail), and lays a piece of the surface flat (`unroll()`, which also returns the strain) |
+| `panels.py` | The thin black parts, windows and trim: `outline()`, `visible()` (where the body has a skin), the pocket in the body (`pocket()`, `pockets()`), the flat part as it prints (`pane()`), and the part in its place for the renders (`fitted()`) |
 | `spoiler.py` | The ducktail (`make_lip()`, joined to the body in `body.full()`), and the wing: a flat plate (`make_wing()`) on a seat of the body (`make_seat()`); `fitted()` for the renders |
 | `shell.py` | The body as it prints (`make_body()`, `print_pose()`): hollow, with a vault inside (`SLOPE`, 50°: at 45° PrusaSlicer wants support under its ridge at 0.2 mm layers) and a room for each wheel; `supports()`, its overhangs |
 | `plate.py` | `Item` (a part in its print pose, with copies, the bridges it must print and its supports), `Support` (an overhang: the `zone` where support may be, and `reach`, the box just under it where support must arrive), `Plate` (one print job: start filament, colour changes, print profile, ironing; it refuses what cannot print), `placed()` (rows of `Placed` objects on the bed) |
@@ -121,8 +121,15 @@ uv run cars3d render [--scale N]    # PNG previews
 - **A pane prints flat, its outer face on top,** 0.6 mm thick, and bends into a pocket in the body. Printed in its real shape, it would show the steps of the layers. The rough side, from the textured sheet, takes the glue. The top is ironed (`Plate.ironing`): 1 h 15 min instead of 12 min. Prusa says that PETG irons well, but that more of it sticks to the nozzle. This works because each window is nearly a piece of a cylinder: `unroll()` finds that no distance on it changes by more than 1.3 %. Check the strain of a new piece first: above about 2 % it needs another way.
 - **A pane bends about the middle of its thickness,** so `flat()` unrolls the surface half-way down the pocket, not the skin. From the skin, the windscreen came out 0.4 mm too wide: it turns by up to 84°.
 - **Edges at `DRAFT` (25°), the outer face larger.** So the pane prints without support, and the upper edge of a pocket in the flank is steep enough for the body, which prints standing up.
-- **Do not swap the left and the right pane.** `test_glass.py` turns both printed panes into their windows, as you would by hand.
+- **Do not swap the left and the right pane.** `test_panels.py` turns both printed panes into their windows, as you would by hand.
 - **The tool that cuts a pocket** follows the normals of the skin only near the skin, and then goes straight up and straight down. Three versions failed: a flat top passed under the crown of the windscreen and left slivers; normals crossed over the hollow cowl; and a flat bottom lay above the floor of the pocket there, which opened the mesh. After a change, look at the depth of the pockets (the test compares volumes) and count the solids of the body.
+
+## How the trim is built
+
+- **Every piece of trim is a strip between two edges** (`Band`): the sills, the sensor bar, the grille, the side vents, the front lip, the rear cladding. It is 0.4 mm thick, two layers, so that it bends round the corners: at the sharpest one, at the tail, with a radius of about 9 mm, its faces stretch by 2.3 %.
+- **The tool that cuts a strip's pocket is a loft of upright sections,** like the ducktail: six smooth faces. A tool of flat triangles, as for the windows, took ten to twenty times as long here, and its booleans failed.
+- **The upper edge of a pocket must slope by 40° or more in the standing body.** The flanks lean outwards, so the draft of the strips is 42 to 62°. If `slice` finds a new overhang there, raise the `draft` of that strip.
+- **An edge may lie under the body or in a wheel arch.** The pocket goes on there, and the strip itself stops where the skin does (`visible()`).
 
 ## How the spoilers are built
 
