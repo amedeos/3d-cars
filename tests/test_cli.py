@@ -40,7 +40,9 @@ def test_export_and_render(monkeypatch, tmp_path):
 def test_the_views_show_the_whole_car():
     items = render.car_items(IONIQ6)
     pairs = sum(1 + panel.pair for panel in IONIQ6.panels)
-    assert len(items) == 1 + pairs + 1 + 4  # the body, the panels, the wing, the wheels
+    # the body, the chassis, the wing and the panels; two axles; and of each wheel the tyre, the
+    # black and the grey part of its rim
+    assert len(items) == 3 + pairs + 2 + 4 * 3
     assert all(part.volume > 1 for part, _ in items)
 
 

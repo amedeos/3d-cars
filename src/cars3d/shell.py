@@ -91,8 +91,11 @@ def wheel_rooms(car: Car) -> Part:
 
 @cache
 def void(car: Car) -> Part:
-    """What is empty inside the body: the vault and the rooms for the wheels."""
-    return (wheel_rooms(car) + vault(car)) & hollow(car)
+    """What is empty inside the body: the vault, the rooms for the wheels, and the slots for
+    the axles."""
+    from .chassis import tunnels  # it needs the constants of this module
+
+    return (wheel_rooms(car) + vault(car) + tunnels(car)) & hollow(car)
 
 
 @cache

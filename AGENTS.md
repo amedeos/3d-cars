@@ -79,6 +79,8 @@ uv run cars3d render [--scale N]    # PNG previews
 | `skin.py` | Finds points of a view on the surface (`Skin.from_side()`, `from_top()`, and `around_front()` and `around_rear()` for strips that bend round the nose and the tail), and lays a piece of the surface flat (`unroll()`, which also returns the strain) |
 | `panels.py` | The thin black parts, windows and trim: `outline()`, `visible()` (where the body has a skin), the pocket in the body (`pocket()`, `pockets()`), the flat part as it prints (`pane()`), and the part in its place for the renders (`fitted()`) |
 | `spoiler.py` | The ducktail (`make_lip()`, joined to the body in `body.full()`), and the wing: a flat plate (`make_wing()`) on a seat of the body (`make_seat()`); `fitted()` for the renders |
+| `wheels.py` | Tyres, rims (`spokes()`, one fifth of the rim as numbers; black, then grey after one M600), axles; `on_car()` for the renders |
+| `chassis.py` | The floor with the bearings of the axles, the slots for the axles in the body (`tunnels()`), and the fit gauge |
 | `shell.py` | The body as it prints (`make_body()`, `print_pose()`): hollow, with a vault inside (`SLOPE`, 50°: at 45° PrusaSlicer wants support under its ridge at 0.2 mm layers) and a room for each wheel; `supports()`, its overhangs |
 | `plate.py` | `Item` (a part in its print pose, with copies, the bridges it must print and its supports), `Support` (an overhang: the `zone` where support may be, and `reach`, the box just under it where support must arrive), `Plate` (one print job: start filament, colour changes, print profile, ironing; it refuses what cannot print), `placed()` (rows of `Placed` objects on the bed) |
 | `kit.py` | `plates(car)`: everything to print, in order |
@@ -134,6 +136,14 @@ uv run cars3d render [--scale N]    # PNG previews
 - **Check a flat strip against the points that `unroll()` laid flat,** not against its own interpolation: an edge with teeth of 0.13 mm passed a test that used the same function twice.
 - **The upper edge of a pocket must slope by 40° or more in the standing body.** The flanks lean outwards, so the draft of the strips is 42 to 62°. If `slice` finds a new overhang there, raise the `draft` of that strip.
 - **An edge may lie under the body or in a wheel arch.** The pocket goes on there, and the strip itself stops where the skin does (`visible()`).
+
+## How the wheels turn
+
+- **Everything goes in from below.** The axles go through the bearings of the chassis, the wheels are pushed onto their ends, and the body comes down over it. The legs of the body beside the front wheels have a slot for the axle, open downwards, and two keys of the chassis fill the lower part of the slots. `test_wheels.py` moves the gear out downwards step by step, and nothing may touch.
+- **An axle prints lying,** so that its layers run along it. It has a flat on the bed and one on top. The edges of the flats lie on the circle, so the axle moves up and down by less than 0.1 mm as it turns.
+- **Two clearances come from the fit gauge:** `HUB_CLR` (0.10 mm per side, tight: the owner's PETG fitted well at that value in 3d-linux) and `BEARING_CLR` (0.20 mm, loose). The owner prints the gauge first and tells you the two columns.
+- **A tyre lies on its outer side wall:** the textured sheet makes it look like rubber. A rim has its face on top.
+- **A horizontal hole has a pointed 45° roof.** A roof cut flat, only 0.3 mm wide, wanted support when it fell between two layers.
 
 ## How the spoilers are built
 

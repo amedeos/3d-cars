@@ -1,0 +1,109 @@
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from build123d import Box, Pos
+from shapely import affinity
+
+from cars3d import chassis, shell, wheels
+from cars3d import params as P
+from cars3d.ioniq6 import IONIQ6 as CAR
+
+GEAR = [part for part, _ in wheels.on_car(CAR)]
+
+
+def test_the_spokes_can_be_printed():
+    face = wheels.spokes(CAR)
+    assert face.geom_type == "Polygon"  # one piece: the ring holds the spokes together
+    lost = face.area - face.buffer(-P.MIN_STROKE / 2).buffer(P.MIN_STROKE / 2).area
+    assert lost < 0.01 * face.area
+    filled = face.buffer(P.MIN_GAP / 2 - 0.02).buffer(-P.MIN_GAP / 2 + 0.02).area
+    assert filled - face.area < 0.01 * face.area
+
+
+def test_the_rim_has_five_equal_parts():
+    face = wheels.spokes(CAR)
+    turned = affinity.rotate(face, 72, origin=(0, 0))
+    assert face.symmetric_difference(turned).area < 0.02 * face.area
+    assert face.symmetric_difference(affinity.scale(face, -1, 1)).area > 0.3 * face.area
+
+
+def test_the_colour_changes_where_the_spokes_start():
+    z, filament = wheels.colour_change(CAR)
+    black, grey = wheels.rim_parts(CAR)
+    assert filament == "grey"
+    assert grey.bounding_box().min.Z == pytest.approx(z - P.LAYER)
+    assert black.bounding_box().max.Z == pytest.approx(z - P.LAYER, abs=1e-3)
+
+
+def test_the_wheels_stand_on_the_ground_and_have_the_track_of_the_car():
+    tyres = GEAR[0::3][:2] + GEAR[7::3][:2]
+    for tyre in tyres:
+        box = tyre.bounding_box()
+        assert box.min.Z == pytest.approx(0, abs=0.02)
+        assert box.max.Z == pytest.approx(CAR.mm(CAR.tyre_diameter), abs=0.02)
+        assert max(abs(box.min.Y), abs(box.max.Y)) < CAR.mm(CAR.width) / 2 + 0.05
+    middle = abs(tyres[0].center().Y)
+    assert 2 * middle == pytest.approx(CAR.mm(CAR.front_track), abs=0.3)
+
+
+def test_the_axle_turns_without_a_limp():
+    # it lies in the lower half of its bearing, on its round sides or on the edges of a flat
+    axle = wheels._section(0)
+    r = wheels.AXLE_D / 2 + chassis.BEARING_CLR
+    heights = []
+    for degrees in range(0, 180, 5):
+        points = np.array(affinity.rotate(axle, degrees, origin=(0, 0)).exterior.coords)
+        # the lowest place of its centre at which every point is still inside the hole
+        inside = np.sqrt(np.maximum(r**2 - points[:, 0] ** 2, 0))
+        heights.append((-inside - points[:, 1]).max())
+    assert max(heights) - min(heights) < 0.1
+
+
+def test_the_axle_fits_the_holes_of_the_rims():
+    hole = wheels._section(wheels.HUB_CLR)
+    assert hole.contains(wheels._section(0))
+    assert hole.exterior.distance(wheels._section(0)) == pytest.approx(wheels.HUB_CLR, abs=0.01)
+    ends = wheels.back(CAR) + wheels.hole_depth(CAR) - wheels.axle_length(CAR) / 2
+    assert ends == pytest.approx(wheels.END_PLAY)
+    assert chassis.BEARING_CLR in chassis.GAUGE_BEARING and wheels.HUB_CLR in chassis.GAUGE_HUB
+
+
+def test_the_axles_and_the_wheels_turn_freely_in_the_chassis():
+    floor = chassis.on_car(CAR)
+    for part in GEAR:
+        assert not (part & floor)
+    for axle in (GEAR[6], GEAR[13]):
+        assert floor.distance_to(axle) > 0.1  # the bearing, with the axle in its middle
+
+
+@pytest.fixture(scope="module")
+def corners():
+    """The left half of the body around each axle, up to above the wheels: small solids, so
+    that the many cuts below stay quick. The right half is its mirror image."""
+    body = shell.make_body(CAR)
+    return [body & Pos(CAR.mm(x), 25, 18) * Box(56, 50, 36) for x in CAR.axles]
+
+
+def test_the_body_comes_down_over_the_wheels_and_the_chassis(corners):
+    floor = chassis.on_car(CAR)
+    for down in (0, 1, 2, 4, 7, 10, 14):  # the gear under the body, on its way in
+        for near, first in zip(corners, (0, 7)):
+            for part in (floor, *GEAR[first:first + 3], GEAR[first + 6]):
+                assert not (near & (Pos(0, 0, -down) * part)), down
+
+
+def test_the_chassis_can_only_sit_in_one_place(corners):
+    # half a millimetre to the front, to the rear or to the left, and it hits the body
+    floor = chassis.on_car(CAR)
+    for dx, dy in ((0.5, 0), (-0.5, 0), (0, 0.5)):
+        moved = Pos(dx, dy, 0) * floor
+        assert sum((near & moved).volume for near in corners) > 0.02
+
+
+@pytest.mark.parametrize("scale", [18, 32, 43])
+def test_the_running_gear_exists_at_other_scales(scale):
+    car = replace(CAR, scale=scale)
+    for part in (wheels.make_rim(car), wheels.make_tyre(car), wheels.make_axle(car),
+                 chassis.make_chassis(car)):
+        assert part.is_valid and len(part.solids()) == 1

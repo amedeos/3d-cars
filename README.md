@@ -4,7 +4,7 @@ Parametric scale models of real cars, printed as separate parts in their real co
 
 The first car is a **Hyundai Ioniq 6, model year 2023, in Nocturne Gray Metallic, at 1:24** (202 mm long).
 
-**Status: work in progress.** The body, the windows, the spoilers and the black trim are there. The wheels, the mirrors and the lights come next, and they will change the body. Do not print it yet.
+**Status: work in progress.** The body, the windows, the spoilers, the black trim and the wheels are there. The mirrors and the lights come next, and they will change the body. Do not print it yet.
 
 ## Requirements and commands
 
@@ -19,6 +19,24 @@ uv run cars3d render    # PNG previews
 ```
 
 Open the plates in `out/ioniq6_24/3mf/` after `slice`, with a double click or **File > Open project**. **File > Import** drops the colour changes.
+
+## Print this first: the fit gauge
+
+`fit_gauge_black` takes 20 minutes and 5 g of black **Prusament PETG**. It tells you two clearances, which depend on your printer and your filament. It has four columns, marked with 1 to 4 dots, and a short piece of axle.
+
+- **The holes in the base** are the hubs of the wheels, with 0.05, 0.10, 0.15 and 0.20 mm of play on each side. Push the axle in, end first. Take the column where it goes in by hand with some force and does not fall out.
+- **The holes in the wall** are the bearings, with 0.10, 0.15, 0.20 and 0.30 mm. Take the first column in which the axle turns freely.
+
+Write the two values into `HUB_CLR` in `src/cars3d/wheels.py` and `BEARING_CLR` in `src/cars3d/chassis.py`. The model uses 0.10 and 0.20 mm.
+
+## The wheels and the chassis
+
+`running_gear_black` holds the chassis, two axles and four tyres (1 h 32 min, 37 g). `rims_black_grey` holds the four rims: black, with one change to grey for the spokes (34 min, 9 g).
+
+1. Glue each rim into a tyre from behind, until its flange stops.
+2. Push the axles through the bearings of the chassis.
+3. Push a wheel onto each end. They sit tight; use a drop of glue if they come off.
+4. Put the body over the chassis. The keys beside the front axle find their slots. Try it dry, and glue it only at the very end.
 
 ## The body
 
