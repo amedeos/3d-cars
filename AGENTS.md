@@ -62,7 +62,7 @@ uv run cars3d render [--scale N]    # PNG previews
 
 - The output goes to `out/<car>_<scale>/`: `stl/`, `3mf/` (the plates and `plan.json`) and `render/`.
 - PrusaSlicer has no data directory on a headless machine ("Configuration wasn't found"). Make a folder with `vendor/PrusaResearch.ini` (copied from `/usr/share/PrusaSlicer/profiles/`) and a `PrusaSlicer.ini` with `[presets]` (`filament`, `print` and `printer`: the three profile names above) and `[vendor:PrusaResearch]` / `model:MK4IS = 0.4`, then run `PRUSA_SLICER="prusa-slicer --datadir <folder>" uv run cars3d slice`.
-- GitHub runs no checks yet: run `ruff`, `pytest` and `cars3d slice` yourself before every merge, and write the result in the pull request.
+- GitHub runs `ruff` and `pytest` on every pull request (`.github/workflows/checks.yml`). It has no PrusaSlicer: run `cars3d slice` yourself before every merge, and write the result in the pull request.
 
 ## Layout
 
@@ -119,7 +119,7 @@ The review removes important bugs. It must not become a loop.
 1. **Round 1:** run the `code-review` skill at level `high` on the whole diff of the pull request.
 2. **Check each finding** before you act on it. Fix only the **important** ones that are real: a wrong or unprintable part, a crash, a check that passes when it should fail, lost files, a leaked secret. Collect the others (style, small improvements, unlikely cases) in one GitHub issue, or drop them.
 3. **Round 2:** review only the diff of the fixes, not the whole pull request again.
-4. **Merge** when no important bug is left, `ruff` and `pytest` pass, and the checks on GitHub (if there are any) are green.
+4. **Merge** when no important bug is left, `ruff` and `pytest` pass, and the checks on GitHub are green.
 5. **Three rounds at most.** If round 3 still finds an important bug, stop and ask the owner. Do not start another round to look for smaller problems.
 
 Documentation-only changes need one round at most.
