@@ -26,7 +26,10 @@ TUNNEL_SLOPE = 1.35  # of the roof of a slot: 53 degrees
 AIR = 0.8  # between the axle and the slot in the body (mm)
 KEY_CLR = 0.2  # between a key and its slot, per side
 EDGE = 1.6  # the floor stays this far inside the sills (mm)
-WALL_GAP = 0.4  # between the chassis and the room of a wheel (mm)
+# The wheels move sideways by this much (mm). The keys of the chassis stop them: the back of a rim
+# must never rub on the body
+PLAY = 0.4
+WALL_GAP = 0.9  # between the floor and the back of a rim (mm)
 KEY_L = 5.0  # along y (mm)
 
 GAUGE_HUB = (0.05, 0.10, 0.15, 0.20)  # clearances of the fit gauge, for 1 to 4 dots
@@ -86,7 +89,7 @@ def floor_plan(car: Car) -> Polygon:
     """The floor in the top view: between the wheels, and out to the sills between the axles."""
     front, rear = (car.mm(x) for x in car.axles)
     r = car.mm(car.arches[0][2])
-    room = back(car) - WALL_GAP - 0.5
+    room = back(car) - WALL_GAP
     sill = car.mm(min(row[-2] for row in car.lines if car.axles[0] < row[0] < car.axles[1]))
     narrow = box(front - 0.8 * r, -room, rear + 0.8 * r, room)
     wide = box(front + r + 1.5, -(sill - EDGE), rear - r - 1.5, sill - EDGE)
@@ -103,22 +106,21 @@ def make_chassis(car: Car) -> Part:
     r = AXLE_D / 2 + BEARING_CLR
     height = P.snap_up(axle + 1.42 * r + 1.2)
     length = AXLE_D + 6.0
-    for k, x in enumerate(car.axles):
-        x = car.mm(x)
+    for x in (car.mm(x) for x in car.axles):
         inside = min(_inner_wall(car, x + dx, low + height) for dx in (-length / 2, length / 2))
-        outer = min(inside, back(car)) - 1.0  # |y| of the outer side of the bearing
+        outer = min(inside - 0.6, back(car) - PLAY)  # |y| of the outer side of the bearing
         for side in (1, -1):
             y = side * (outer - BEARING_T / 2)
             part += Pos(x, y, (top + height) / 2 - 0.1) * Box(length, BEARING_T,
                                                              height - top + 0.2)
-        if k == 0:  # the legs of the body are here: a key in each slot
-            leg = _inner_wall(car, x, low + top)
-            y0 = min(leg, back(car) - WALL_GAP - KEY_L) + 0.3
-            half = AXLE_D / 2 + AIR - KEY_CLR
-            high = P.snap_up(axle - AXLE_D / 2 - AIR - P.LAYER)
-            for side in (1, -1):
-                y = side * (y0 + (back(car) - WALL_GAP - 0.5)) / 2
-                part += Pos(x, y, high / 2) * Box(2 * half, back(car) - WALL_GAP - 0.5 - y0, high)
+        # a key beside each wheel. In front it fills the lower part of the slot in the leg of the
+        # body; at both ends it stops the wheel
+        y1 = back(car) - PLAY
+        y0 = min(_inner_wall(car, x, low + top), y1 - KEY_L) + 0.3
+        half = AXLE_D / 2 + AIR - KEY_CLR
+        high = P.snap_up(axle - AXLE_D / 2 - AIR - P.LAYER)
+        for side in (1, -1):
+            part += Pos(x, side * (y0 + y1) / 2, high / 2) * Box(2 * half, y1 - y0, high)
     # at the rear, two blocks against the inner side of the sills
     x = car.mm(car.axles[1] - car.arches[1][2]) - 6
     wall = min(_inner_wall(car, x + dx, low + top + dz) for dx in (-4, 4) for dz in (0, 2))

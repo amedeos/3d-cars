@@ -263,8 +263,9 @@ def car_items(car: Car) -> list:
     from .shell import make_body
     from .spoiler import fitted as fitted_wing
 
-    items = [(make_body(car), car.body_colour), (chassis.on_car(car), "black"),
-             *wheels.on_car(car)]
+    items = [(make_body(car), car.body_colour)]
+    if wheels.fits(car):
+        items += [(chassis.on_car(car), "black"), *wheels.on_car(car)]
     for panel in used(car):
         items.append((fitted(car, panel), "black"))
         if panel.pair:

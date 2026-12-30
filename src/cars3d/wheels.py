@@ -29,7 +29,7 @@ FLANGE = (0.6, P.layers(3))  # the rim stops the tyre at the back: how far out, 
 RECESS = P.layers(3)  # the face of the rim lies this far inside the tyre
 SPOKES_H = P.layers(4)  # the grey layers
 HUB_FLOOR = P.layers(8)  # least material between the end of the axle and the face of the rim
-END_PLAY = 0.3  # between the end of an axle and the bottom of its hole
+MIN_HOLE = P.layers(10)  # the shallowest hole that holds a rim on its axle
 SHOULDER = 0.9  # chamfer of the tyre
 
 # One fifth of the 20-inch rim, from Hyundai's photo of the side. The unit is the radius of the
@@ -67,7 +67,14 @@ def back(car: Car) -> float:
 
 
 def axle_length(car: Car) -> float:
-    return 2 * (back(car) + hole_depth(car) - END_PLAY)
+    """Pushed on as far as they go, the wheels stand where they belong."""
+    return 2 * (back(car) + hole_depth(car))
+
+
+def fits(car: Car) -> bool:
+    """The rims are thick enough for the axles. If not, the model has no wheels and no chassis:
+    from about 1:55 on."""
+    return hole_depth(car) >= MIN_HOLE
 
 
 def _opened(shape: BaseGeometry, r: float) -> BaseGeometry:
@@ -137,8 +144,6 @@ def make_tyre(car: Car) -> Part:
 def rim_parts(car: Car) -> tuple[Part, Part]:
     """The black and the grey part of a rim, its face up."""
     r, h = rim_radius(car), rim_height(car)
-    if hole_depth(car) < P.layers(10):
-        raise ValueError(f"at 1:{car.scale:g} the rims are too thin for the axles")
     out, thick = FLANGE
     black = Pos(0, 0, (h - SPOKES_H) / 2) * Cylinder(r, h - SPOKES_H)
     black += Pos(0, 0, thick / 2) * Cylinder(r + out, thick)

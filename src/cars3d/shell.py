@@ -26,7 +26,7 @@ SLOPE = 50.0  # degrees. At 45, PrusaSlicer wants support under the ridge at 0.2
 ROOF = 1.6 * WALL  # from the ridge of the vault up to the skin
 END = 2 * WALL  # the walls at the nose and at the tail
 WHEEL_GAP = 0.8  # around the tyre, in the wheel's room (mm)
-WHEEL_SIDE = 1.0  # behind the tyre (mm)
+WHEEL_SIDE = 1.4  # behind the tyre (mm): the wheels move sideways by chassis.PLAY
 DEEP = 60.0  # lower than the lowest point of any model (mm)
 
 
@@ -93,9 +93,11 @@ def wheel_rooms(car: Car) -> Part:
 def void(car: Car) -> Part:
     """What is empty inside the body: the vault, the rooms for the wheels, and the slots for
     the axles."""
+    from . import wheels
     from .chassis import tunnels  # it needs the constants of this module
 
-    return (wheel_rooms(car) + vault(car) + tunnels(car)) & hollow(car)
+    rooms = wheel_rooms(car) + vault(car)
+    return (rooms + tunnels(car) if wheels.fits(car) else rooms) & hollow(car)
 
 
 @cache

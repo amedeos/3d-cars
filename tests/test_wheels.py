@@ -5,7 +5,7 @@ import pytest
 from build123d import Box, Pos
 from shapely import affinity
 
-from cars3d import chassis, shell, wheels
+from cars3d import chassis, kit, shell, wheels
 from cars3d import params as P
 from cars3d.ioniq6 import IONIQ6 as CAR
 
@@ -64,8 +64,8 @@ def test_the_axle_fits_the_holes_of_the_rims():
     hole = wheels._section(wheels.HUB_CLR)
     assert hole.contains(wheels._section(0))
     assert hole.exterior.distance(wheels._section(0)) == pytest.approx(wheels.HUB_CLR, abs=0.01)
-    ends = wheels.back(CAR) + wheels.hole_depth(CAR) - wheels.axle_length(CAR) / 2
-    assert ends == pytest.approx(wheels.END_PLAY)
+    # pushed on until the axle meets the bottom of the hole, a wheel is in its place
+    assert wheels.back(CAR) + wheels.hole_depth(CAR) == pytest.approx(wheels.axle_length(CAR) / 2)
     assert chassis.BEARING_CLR in chassis.GAUGE_BEARING and wheels.HUB_CLR in chassis.GAUGE_HUB
 
 
@@ -93,12 +93,33 @@ def test_the_body_comes_down_over_the_wheels_and_the_chassis(corners):
                 assert not (near & (Pos(0, 0, -down) * part)), down
 
 
+def test_the_wheels_rub_on_nothing_when_they_move_sideways(corners):
+    # an axle slides until a rim meets the chassis; the body is still further away
+    floor, play = chassis.on_car(CAR), chassis.PLAY
+    for near, first in zip(corners, (0, 7)):
+        left = GEAR[first:first + 3]  # tyre, black and grey part of the left wheel
+        for part in left[:2]:
+            assert not (near & (Pos(0, -play - 0.25, 0) * part))
+        assert not (floor & (Pos(0, -play + 0.02, 0) * left[1]))
+        assert (floor & (Pos(0, -play - 0.1, 0) * left[1])).volume > 0.1  # the chassis stops it
+
+
 def test_the_chassis_can_only_sit_in_one_place(corners):
     # half a millimetre to the front, to the rear or to the left, and it hits the body
     floor = chassis.on_car(CAR)
     for dx, dy in ((0.5, 0), (-0.5, 0), (0, 0.5)):
         moved = Pos(dx, dy, 0) * floor
         assert sum((near & moved).volume for near in corners) > 0.02
+
+
+def test_a_car_too_small_for_its_axles_has_no_wheels(monkeypatch):
+    small = replace(CAR, scale=64)
+    assert wheels.fits(CAR) and wheels.fits(replace(CAR, scale=43)) and not wheels.fits(small)
+    # without the body and the windows, which have their own tests
+    monkeypatch.setattr(kit, "print_pose", lambda car: Box(1, 1, 1))
+    monkeypatch.setattr(kit, "supports", lambda car: ())
+    names = [plate.name for plate in kit.plates(replace(small, windows=(), trim=(), wing=None))]
+    assert names == ["body_anthracite"]
 
 
 @pytest.mark.parametrize("scale", [18, 32, 43])

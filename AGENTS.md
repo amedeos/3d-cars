@@ -140,6 +140,8 @@ uv run cars3d render [--scale N]    # PNG previews
 ## How the wheels turn
 
 - **Everything goes in from below.** The axles go through the bearings of the chassis, the wheels are pushed onto their ends, and the body comes down over it. The legs of the body beside the front wheels have a slot for the axle, open downwards, and two keys of the chassis fill the lower part of the slots. `test_wheels.py` moves the gear out downwards step by step, and nothing may touch.
+- **The chassis stops the wheels, not the body.** A wheel goes onto its axle as far as it can, and stands where it belongs. The axle then slides sideways by `chassis.PLAY` (0.4 mm) until a rim meets a key of the chassis; the body is at least 0.25 mm further away. Test the place that the owner gets by pushing, not only the drawn one: the rear wheels once rubbed on the body.
+- **From about 1:55 on, the rims are too thin for the axles** (`wheels.fits()`): the model has no wheels and no chassis, and `cars3d list` says so.
 - **An axle prints lying,** so that its layers run along it. It has a flat on the bed and one on top. The edges of the flats lie on the circle, so the axle moves up and down by less than 0.1 mm as it turns.
 - **Two clearances come from the fit gauge:** `HUB_CLR` (0.10 mm per side, tight: the owner's PETG fitted well at that value in 3d-linux) and `BEARING_CLR` (0.20 mm, loose). The owner prints the gauge first and tells you the two columns.
 - **A tyre lies on its outer side wall:** the textured sheet makes it look like rubber. A rim has its face on top.

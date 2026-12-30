@@ -35,7 +35,7 @@ Write the two values into `HUB_CLR` in `src/cars3d/wheels.py` and `BEARING_CLR` 
 
 1. Glue each rim into a tyre from behind, until its flange stops.
 2. Push the axles through the bearings of the chassis.
-3. Push a wheel onto each end. They sit tight; use a drop of glue if they come off.
+3. Push a wheel onto each end, as far as it goes. They sit tight; use a drop of glue if they come off.
 4. Put the body over the chassis. The keys beside the front axle find their slots. Try it dry, and glue it only at the very end.
 
 ## The body
