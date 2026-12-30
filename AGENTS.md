@@ -7,7 +7,7 @@ Guidance for coding agents working in this repository. `CLAUDE.md` is a link to 
 Parametric, printable scale models of real cars, printed as separate parts in their real colours and then assembled. The first car is the owner's **Hyundai Ioniq 6, model year 2023** (the version before the facelift), in **Nocturne Gray Metallic**, at **1:24**. The Python package and command are `cars3d`. It follows the owner's earlier projects `/workspace/3d-linux` (github.com/amedeos/3d-linux) and `/workspace/3d-rh1-2027` (github.com/amedeos/3d-rh1-2027), from which `params.py`, `export.py`, `slicer.py` and `render.py` come.
 
 - **Printer:** Prusa MK4 (Input Shaper firmware) with **one extruder**: no MMU, no INDX. Colours come from separate parts, or from M600 colour changes by layer height.
-- **Slicer profile:** PrusaSlicer "Original Prusa MK4 Input Shaper 0.4 nozzle", "0.20mm STRUCTURAL @MK4IS 0.4", "Prusament PETG @PGIS". 0.2 mm layers (first layer too), 0.45 mm lines. **No supports**, with one exception that the owner allowed: the body. A part without colour changes may use a finer profile, if the README says so.
+- **Slicer profile:** PrusaSlicer "Original Prusa MK4 Input Shaper 0.4 nozzle", "0.20mm STRUCTURAL @MK4IS 0.4", "Prusament PETG @PGIS". 0.2 mm layers (first layer too), 0.45 mm lines. **No supports**, with one exception that the owner allowed: the body. The body prints with "0.10mm FAST DETAIL @MK4IS 0.4" (the owner's choice: its nearly flat hood and roof would show the 0.2 mm steps); every other plate uses the 0.2 mm profile, and a plate with colour changes must.
 - **Material:** **Prusament PETG only**. The owner's filaments: black, white, red, yellow gold, green, orange, violet, grey, blue. For this car the owner also buys **Anthracite Grey** for the body; the choice is final, without a test print. Do not add other colours or materials without asking.
 - **License:** CC BY-SA 4.0.
 
@@ -43,7 +43,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 - **Real sizes scale, printing sizes do not.** The shape of the car is in real millimetres and goes through the scale. Wall thicknesses, clearances, grooves and layer heights are in printed millimetres.
 - **Colours by part.** Use an M600 only on small, nearly flat parts that print face up (the rims, the headlights, the rear light bar). On the body it would draw horizontal stripes.
 - **The slicer grid.** Every flat horizontal face lies on a layer boundary. Walls are a whole number of lines. Raised details are at least 85 % of a line wide, and grooves at least one line.
-- **No supports.** The proof is a second slice with automatic supports turned on: it must create none. A part that the owner has excepted lists its zones in `Item.supports`: there must be support in every zone and none outside. Do not add a zone without asking.
+- **No supports.** The proof is a second slice with automatic supports turned on: it must create none. A part that the owner has excepted lists its overhangs in `Item.supports`: the supports must reach each of them, and neither they nor the probe may put any outside the zones. Do not add an overhang without asking.
 - **Do the difficult geometry before OCCT**, in numpy or shapely. The inside of a shell comes from the same function as the outside, with the wall taken off, not from an OCCT offset.
 - **Tolerances come from a printed gauge**, not from a guess. The owner prints the gauge first.
 
@@ -54,7 +54,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 ```sh
 uv sync
 uv run ruff check
-uv run pytest
+uv run pytest                       # ~20 s. Not with pytest-xdist: every worker starts many threads, and it takes longer
 uv run cars3d list                  # the plates and the filaments to buy
 uv run cars3d export [--scale N]    # STL files and 3MF plates; exit 1 if a part has a problem
 uv run cars3d slice [--scale N]     # optional, PrusaSlicer CLI: checks, and plates become projects
@@ -75,8 +75,8 @@ uv run cars3d render [--scale N]    # PNG previews
 | `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill |
 | `body.py` | From `Car.lines` to a solid: smoothing splines along the car (`lines()`), sections (`section()`), the skin as points (`grid()`), `full()` (no wheel arches), `shape()` (with them) |
 | `surface.py` | One bicubic surface through a grid (`bicubic()`, the only function that uses the CAD kernel directly), the solid under it (`closed()`), the grid moved inwards for a shell (`inside()`) |
-| `shell.py` | The body as it prints (`make_body()`, `print_pose()`): hollow, with a 45° vault inside and a room for each wheel; `support_zones()` |
-| `plate.py` | `Item` (a part in its print pose, with copies, the bridges it must print and the zones with support), `Plate` (one print job: start filament, colour changes, print profile; it refuses what cannot print), `placed()` (rows of `Placed` objects on the bed) |
+| `shell.py` | The body as it prints (`make_body()`, `print_pose()`): hollow, with a vault inside (`SLOPE`, 50°: at 45° PrusaSlicer wants support under its ridge at 0.2 mm layers) and a room for each wheel; `supports()`, its overhangs |
+| `plate.py` | `Item` (a part in its print pose, with copies, the bridges it must print and its supports), `Support` (an overhang: the `zone` where support may be, and `reach`, the box just under it where support must arrive), `Plate` (one print job: start filament, colour changes, print profile; it refuses what cannot print), `placed()` (rows of `Placed` objects on the bed) |
 | `kit.py` | `plates(car)`: everything to print, in order |
 | `export.py` | Checks, STL files, 3MF plates with the M600s, `plan.json` |
 | `slicer.py` | PrusaSlicer CLI: M600s, supports and bridges against `plan.json`; a plate that passes becomes a project |

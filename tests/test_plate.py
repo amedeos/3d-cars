@@ -2,7 +2,7 @@ import pytest
 from build123d import Box, Pos
 
 from cars3d import params as P
-from cars3d.plate import FINE, Item, Plate, placed
+from cars3d.plate import FINE, Item, Plate, Support, placed
 
 
 def block(x, y, z=2.0):
@@ -25,10 +25,12 @@ def test_placed_parts_lie_on_the_bed_and_keep_their_distance():
 
 
 def test_the_zones_for_support_move_with_the_part():
-    item = Item("a", block(20, 10), supports=((20, -12, 0, 25, -2, 1),))  # its left end
+    end = (20, -12, 0, 25, -2, 1)  # its left end
+    item = Item("a", block(20, 10), supports=(Support("end", end, end),))
     (one,) = placed(Plate("p", "black", (item,)))
     left = one.part.bounding_box().min
-    assert one.supports[0] == pytest.approx((left.X, left.Y, 0, left.X + 5, left.Y + 10, 1))
+    moved = pytest.approx((left.X, left.Y, 0, left.X + 5, left.Y + 10, 1))
+    assert one.supports[0].zone == moved and one.supports[0].reach == moved
 
 
 def test_a_plate_that_does_not_fit_is_an_error():

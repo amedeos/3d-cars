@@ -22,7 +22,7 @@ Open the plates in `out/ioniq6_24/3mf/` after `slice`, with a double click or **
 
 ## The body
 
-`body_anthracite` is one hollow part in **Prusament PETG Anthracite Grey**, 202 x 78 x 54 mm. No Prusament PETG is a metallic dark grey: this is the closest to Nocturne Gray Metallic. It prints standing on its sills, in about 5 h 30 min with 113 g (PrusaSlicer 2.9.8 estimate, 0.20 mm STRUCTURAL).
+`body_anthracite` is one hollow part in **Prusament PETG Anthracite Grey**, 202 x 78 x 54 mm. No Prusament PETG is a metallic dark grey: this is the closest to Nocturne Gray Metallic. It prints standing on its sills, in about 8 hours with 121 g (PrusaSlicer 2.9.8 estimate). It uses the finer **0.10mm FAST DETAIL** profile: the hood and the roof are nearly flat, and at 0.20 mm every layer shows there as a step.
 
 It is the only part with **supports**: about 4 g, in the four wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only. Let the part cool down, then break the branches off by hand from outside; pliers help in the arches.
 

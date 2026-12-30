@@ -5,7 +5,7 @@
   changes (M600) as PrusaSlicer metadata. It has no print settings yet, and the PrusaSlicer
   GUI then drops the colour changes: `cars3d slice` turns each plate into a project.
 - 3mf/plan.json: what the design wants from each plate (start filament, colour changes,
-  the bridges of each object, the zones with support, print profile), and the problems of
+  the bridges of each object, the supports, print profile), and the problems of
   its parts. slicer.py checks the real G-code against it, not against the 3MF.
 """
 
@@ -89,8 +89,9 @@ def plan(layout: list[tuple[Plate, list[Placed]]], report: dict[str, list[str]],
                      "changes": [[round(z, 2), c] for z, c in p.changes],
                      "bridges": {label: [round(z, 2) for z in item.bridges]
                                  for item in p.items for label in item.labels()},
-                     "supports": [[round(v, 2) for v in zone] for o in objects
-                                  for zone in o.supports],
+                     "supports": [{"name": s.name, "zone": [round(v, 2) for v in s.zone],
+                                   "reach": [round(v, 2) for v in s.reach]}
+                                  for o in objects for s in o.supports],
                      "profile": p.profile,
                      "problems": [f"{item.name}: {problem}" for item in p.items
                                   for problem in report[item.name]]}

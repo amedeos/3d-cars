@@ -9,7 +9,7 @@ from build123d import Box, Pos
 
 from cars3d import export, slicer
 from cars3d.ioniq6 import IONIQ6
-from cars3d.plate import Item, Plate
+from cars3d.plate import Item, Plate, Support
 
 FAKE = '''
 import json, pathlib, sys, zipfile
@@ -46,7 +46,7 @@ for obj in cfg.get("support", []) if probe else []:
     lines += [f"M486 S{obj}", ";TYPE:Support material", "G1 X10 Y10 E.5", "M486 S-1"]
 for obj in cfg.get("air", []) if probe and "--no-dont-support-bridges" in args else []:
     lines += [f"M486 S{obj}", ";TYPE:Support material interface", "G1 X10 Y10 E.5", "M486 S-1"]
-for x, y in cfg.get("branches", []) if auto and not probe else []:
+for x, y in cfg.get("hidden" if probe else "branches", []) if auto else []:
     lines += [";TYPE:Support material", f"G1 X{x} Y{y} F900", f"G1 X{x + 1} Y{y} E.2"]
 lines += ["; estimated printing time (normal mode) = 5m 1s", "; filament used [g] = 1.23",
           "; prusaslicer_config = begin", "; printer_settings_id = MK4", "; binary_gcode = 0",
@@ -125,21 +125,38 @@ def test_a_bridge_over_air_that_the_design_does_not_list(run, capsys):
     assert "cube 1 needs" not in out
 
 
-def test_supports_must_be_in_every_zone_and_nowhere_else(run, capsys):
-    run.design(supports=((-5, -5, 0, 5, 5, 9),))  # the whole cube; two copies, two zones
+def test_supports_must_reach_every_overhang_and_be_nowhere_else(run, capsys):
+    # the zone is the whole cube, its overhang the upper half: two copies, two overhangs
+    run.design(supports=(Support("ledge", (-5, -5, 0, 5, 5, 9), (-5, -5, 2, 5, 5, 9)),))
     left, right = [117, 105], [133, 105]  # the middles of the two cubes on the bed
     assert run(branches=[left, right]) == 0
     assert is_project(run.plate)
     assert run(branches=[left]) == 1
-    assert "no support in zone 2 of the design" in capsys.readouterr().out
+    assert "no support reaches the ledge" in capsys.readouterr().out
     assert run(branches=[left, right, [10, 10]]) == 1
     assert ("1 support moves outside the zones of the design, up to Z 4.00 at X 11 Y 10"
             in capsys.readouterr().out)
 
 
-def test_a_plate_without_zones_prints_no_support():
-    assert slicer.zone_issues([], []) == []
-    assert "outside the zones" in slicer.zone_issues([(1, 2, 3)], [])[0]
+def test_the_probe_also_looks_outside_the_zones(run, capsys):
+    run.design(bridges=(), supports=(Support("ledge", (-5, -5, 0, 5, 5, 9),
+                                             (-5, -5, 2, 5, 5, 9)),))
+    branches = [[117, 105], [133, 105]]
+    assert run(branches=branches) == 0
+    assert run(branches=branches, hidden=[[117, 105]]) == 0  # the probe, inside a zone
+    assert run(branches=branches, hidden=[[60, 60]]) == 1  # organic supports leave it out
+    assert "probe: 1 support moves outside the zones" in capsys.readouterr().out
+
+
+def test_support_beside_an_overhang_does_not_count():
+    ledge = Support("ledge", (0, 0, 0, 9, 9, 9), (4, 4, 7, 6, 6, 9))
+    assert slicer.reach_issues([(5, 5, 1), (1, 1, 8)], [ledge]) == ["no support reaches the ledge"]
+    assert slicer.reach_issues([(5, 5, 8)], [ledge]) == []
+
+
+def test_a_plate_without_supports_prints_none():
+    assert slicer.outside_issues([], []) == []
+    assert "outside the zones" in slicer.outside_issues([(1, 2, 3)], [])[0]
 
 
 def test_a_part_that_failed_its_checks_never_becomes_a_project(run, capsys):

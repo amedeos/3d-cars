@@ -11,8 +11,8 @@ Run `cars3d export` first, then `cars3d slice`. For every plate of plan.json it:
 3. slices again with automatic supports on: they must create nothing. The MK4 profiles only
    build supports inside enforcers, so a normal slice can never show a missing support. In
    a part that lists no bridges, a bridge over air counts as a missing support too. A plate
-   whose design allows support in some zones is sliced with supports (SUPPORTS), and they
-   must be in every zone and nowhere else;
+   whose design lists supports prints with them (SUPPORTS): they must reach every overhang of
+   the list, and neither they nor the probe may put any outside the zones of the design;
 4. if all is well, replaces the plate with a PrusaSlicer project of the same name: the plate
    plus the full print settings. A plate with a problem stays as it was.
 
@@ -45,6 +45,7 @@ from .car import Car
 from .export import M600_ENTRY, PLAN, PlanError, read_plan
 from .filaments import FILAMENTS, MATERIAL
 from .params import OUT
+from .plate import Box, Support
 
 PRINTER = "Original Prusa MK4 Input Shaper 0.4 nozzle"
 CONFIG_ENTRY = "Metadata/Slic3r_PE.config"
@@ -56,7 +57,7 @@ PART = ".part"  # the project goes there, beside the plate, just before it takes
 # real support still prints its first layer.
 AUTO_SUPPORT = ("--support-material", "--support-material-auto",
                 "--raft-first-layer-expansion", "0")
-# A plate with zones for support prints with these. Organic: on the body of the Ioniq 6 it
+# A plate whose design lists supports prints with these. Organic: on the body of the Ioniq 6 it
 # needs 4 g, and three thin branches in each arch touch only the edge. Snug and grid need 5
 # and 13 g, and put towers inside the body as well. From the bed only: no scars elsewhere.
 SUPPORTS = ("--support-material", "--support-material-auto", "--support-material-style",
@@ -200,9 +201,17 @@ def bridge_issues(found: dict[str, list[float]], wanted: dict[str, list[float]])
 def support_issues(cmd: list[str], plain: Path, want: "Wanted", tmp: Path) -> list[str]:
     """Overhangs that need support, for each object. The first probe supports bridges too:
     an object that lists none must get no support at all. If an object needs support there
-    but lists bridges, a second probe without them tells the bridges from the overhangs."""
+    but lists bridges, a second probe without them tells the bridges from the overhangs.
+    On a plate whose design lists supports, one probe looks outside their zones."""
+    gcode = tmp / "probe.gcode"
+    if want.supports:
+        listed = any(want.bridges.values())
+        slice_plate(cmd, plain, gcode, want.profile,
+                    (*AUTO_SUPPORT, SKIP_BRIDGES if listed else SUPPORT_BRIDGES))
+        return ["probe: " + issue
+                for issue in outside_issues(summary(gcode)["support_points"], want.supports)]
+
     def probe(bridges: str) -> dict[str, list[float]]:
-        gcode = tmp / "probe.gcode"
         slice_plate(cmd, plain, gcode, want.profile, (*AUTO_SUPPORT, bridges))
         found = {name: z for name, z in summary(gcode)["supports"].items() if z}
         # PrusaSlicer names a lone object after the file
@@ -239,21 +248,27 @@ def support_points(text: str) -> list[tuple[float, float, float]]:
     return points
 
 
-def zone_issues(points: list[tuple[float, float, float]], zones: list[list[float]]) -> list[str]:
-    """Support outside every zone, and zones without support."""
-    def within(p: tuple[float, float, float], zone: list[float]) -> bool:
-        return all(a <= v <= b for a, v, b in zip(zone[:3], p, zone[3:]))
+Point = tuple[float, float, float]
 
-    issues = []
-    outside = [p for p in points if not any(within(p, zone) for zone in zones)]
-    if outside:
-        x, y, z = max(outside, key=lambda p: p[2])
-        issues.append(f"{len(outside)} support moves outside the zones of the design, up to "
-                      f"Z {z:.2f} at X {x:.0f} Y {y:.0f}")
-    for k, zone in enumerate(zones):
-        if not any(within(p, zone) for p in points):
-            issues.append(f"no support in zone {k + 1} of the design")
-    return issues
+
+def _within(p: Point, box: Box) -> bool:
+    return all(a <= v <= b for a, v, b in zip(box[:3], p, box[3:]))
+
+
+def outside_issues(points: list[Point], supports: list[Support]) -> list[str]:
+    """Support outside the zones of the design."""
+    outside = [p for p in points if not any(_within(p, s.zone) for s in supports)]
+    if not outside:
+        return []
+    x, y, z = max(outside, key=lambda p: p[2])
+    highest = f"Z {z:.2f} at X {x:.0f} Y {y:.0f}"
+    return [f"{len(outside)} support moves outside the zones of the design, up to {highest}"]
+
+
+def reach_issues(points: list[Point], supports: list[Support]) -> list[str]:
+    """Overhangs of the design that no support reaches."""
+    return [f"no support reaches the {s.name}" for s in supports
+            if not any(_within(p, s.reach) for p in points)]
 
 
 def config_from_gcode(gcode: Path) -> str:
@@ -288,7 +303,7 @@ class Wanted:
     start: str
     changes: list[Change]
     bridges: dict[str, list[float]]  # object name -> print_z
-    supports: list[list[float]]  # zones on the bed: x0, y0, z0, x1, y1, z1
+    supports: list[Support]  # on the bed
     profile: str
     problems: list[str]  # of its parts, found by export
 
@@ -301,7 +316,8 @@ def plan_entry(plan: dict, name: str) -> Wanted:
                       [(round(float(z), 2), FILAMENTS[c].upper()) for z, c in entry["changes"]],
                       {str(label): [round(float(z), 2) for z in heights]
                        for label, heights in entry["bridges"].items()},
-                      [[float(v) for v in zone] for zone in entry["supports"]],
+                      [Support(str(s["name"]), tuple(map(float, s["zone"])),
+                               tuple(map(float, s["reach"]))) for s in entry["supports"]],
                       str(entry["profile"]), [str(p) for p in entry["problems"]])
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise ValueError(f"no complete entry in {PLAN} ({type(error).__name__}: {error}): "
@@ -360,8 +376,7 @@ def check_plate(cmd: list[str], plate: Path, plan: dict,
     slice_plate(cmd, plain, gcode, want.profile,
                 ("--filament-colour", want.start, *(SUPPORTS if want.supports else ())))
     info = summary(gcode)
-    if not want.supports:
-        issues += support_issues(cmd, plain, want, tmp)
+    issues += support_issues(cmd, plain, want, tmp)
     # the project alone (no profile options) is what gets printed: the same checks again
     project = tmp / "projects" / plate.name
     make_project(plain, config_from_gcode(gcode), project)
@@ -373,7 +388,9 @@ def check_plate(cmd: list[str], plate: Path, plan: dict,
         if found["m600_z"] != heights:
             issues.append(f"{what}expected M600 at {heights}, found {found['m600_z']}")
         issues += [what + i for i in bridge_issues(found["bridges"], want.bridges)]
-        issues += [what + i for i in zone_issues(found["support_points"], want.supports)]
+        points = found["support_points"]
+        issues += [what + i for i in (*outside_issues(points, want.supports),
+                                      *reach_issues(points, want.supports))]
     for key in ("printer", "print"):
         if loaded[key] != info[key]:
             issues.append(f"the project does not carry the {key} settings")

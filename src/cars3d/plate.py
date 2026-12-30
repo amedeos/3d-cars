@@ -12,8 +12,22 @@ FINE = "0.10mm FAST DETAIL @MK4IS 0.4"  # only for plates without colour changes
 # layer height (mm) of each print profile; the first layer is 0.2 mm in both
 PROFILES = {STRUCTURAL: P.LAYER, FINE: 0.1}
 
-# a box where a part may have support: (x0, y0, z0, x1, y1, z1)
-Zone = tuple[float, float, float, float, float, float]
+Box = tuple[float, float, float, float, float, float]  # x0, y0, z0, x1, y1, z1
+
+
+@dataclass(frozen=True)
+class Support:
+    """An overhang that prints on support, with two boxes in the frame of the part."""
+
+    name: str
+    zone: Box  # support may be here, its foot on the bed included
+    reach: Box  # support must get here: just under the overhang, and in no other zone's way
+
+    def moved(self, dx: float, dy: float) -> "Support":
+        def move(box: Box) -> Box:
+            x0, y0, z0, x1, y1, z1 = box
+            return x0 + dx, y0 + dy, z0, x1 + dx, y1 + dy, z1
+        return Support(self.name, move(self.zone), move(self.reach))
 
 
 @dataclass(frozen=True)
@@ -24,16 +38,16 @@ class Item:
     `slice` refuses any bridge over air in a part that lists none, but in a part that lists
     some it cannot tell a forgotten one from the others.
 
-    `supports` lists the zones (in the frame of the part) that need support. Leave it empty:
-    only the owner allows an exception. Then PrusaSlicer builds supports on this plate, and
-    `slice` wants some in every zone and none outside.
+    `supports` lists the overhangs that need support. Leave it empty: only the owner allows an
+    exception. Then PrusaSlicer builds supports on this plate, and `slice` wants them to reach
+    every overhang of the list, and no need for support anywhere else.
     """
 
     name: str
     part: Part
     copies: int = 1
     bridges: tuple[float, ...] = ()
-    supports: tuple[Zone, ...] = ()
+    supports: tuple[Support, ...] = ()
 
     def __post_init__(self) -> None:
         if self.copies < 1:
@@ -91,7 +105,7 @@ class Placed:
 
     name: str
     part: Part
-    supports: tuple[Zone, ...]  # on the bed too
+    supports: tuple[Support, ...]  # on the bed too
 
 
 def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[Placed]:
@@ -121,9 +135,8 @@ def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[Placed]:
         for name, item, w, d in row:
             bb = item.part.bounding_box()
             dx, dy = x - bb.min.X, y - (depth + d) / 2 - bb.min.Y
-            zones = tuple((x0 + dx, y0 + dy, z0, x1 + dx, y1 + dy, z1)
-                          for x0, y0, z0, x1, y1, z1 in item.supports)
-            out.append(Placed(name, Pos(dx, dy, 0) * item.part, zones))
+            out.append(Placed(name, Pos(dx, dy, 0) * item.part,
+                              tuple(s.moved(dx, dy) for s in item.supports)))
             x += w + gap
         y -= depth + gap
     return out

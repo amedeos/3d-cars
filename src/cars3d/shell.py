@@ -2,8 +2,8 @@
 
 - The outside is body.shape(). There is no seam: the owner chose one part, with supports, over
   four parts without (AGENTS.md).
-- The inside is a vault: two 45° slopes that meet under the roof, all along the car. It prints
-  without support. Where the skin is lower than the vault, the wall is WALL thick.
+- The inside is a vault: two slopes of SLOPE that meet under the roof, all along the car. It
+  prints without support. Where the skin is lower than the vault, the wall is WALL thick.
 - Each wheel has a room behind its arch, also with a 45° roof. Only the arch itself, WALL
   thick, hangs over the opening. It needs support, and so does the lower edge at the nose and
   at the tail, which is higher than the sills.
@@ -17,10 +17,11 @@ from build123d import Box, Cylinder, Part, Polyline, Pos, Rot, Solid, Wire, extr
 from . import body
 from . import params as P
 from .car import Car
-from .plate import Zone
+from .plate import Support
 from .surface import closed, inside
 
 WALL = P.lines(4)  # 1.7 mm
+SLOPE = 50.0  # degrees. At 45, PrusaSlicer wants support under the ridge at 0.2 mm layers
 ROOF = 1.6 * WALL  # from the ridge of the vault up to the skin
 END = 2 * WALL  # the walls at the nose and at the tail
 WHEEL_GAP = 0.9  # around the tyre, in the wheel's room (mm)
@@ -38,16 +39,17 @@ def hollow(car: Car) -> Part:
 
 @cache
 def vault(car: Car) -> Solid:
-    """The room under a ridge that follows the roof, with 45° slopes to both sides."""
+    """The room under a ridge that follows the roof, with slopes of SLOPE to both sides."""
+    wide = body.WIDE / 2
+    low = wide * np.tan(np.radians(SLOPE))
     grid = body.grid(car)
     middle = grid[:, grid.shape[1] // 2]
     xs = np.linspace(END / 2, car.mm(car.length) - END / 2, 40)
     wires = []
     for x, z in zip(xs, np.interp(xs, middle[:, 0], middle[:, 2]) - ROOF):
-        wide = body.WIDE / 2
         wires.append(Wire.make_polygon(
-            [(x, -wide, z - wide), (x, 0, z), (x, wide, z - wide),
-             (x, wide, z - wide - DEEP), (x, -wide, z - wide - DEEP)], close=True))
+            [(x, -wide, z - low), (x, 0, z), (x, wide, z - low),
+             (x, wide, z - low - DEEP), (x, -wide, z - low - DEEP)], close=True))
     return Solid.loft(wires, ruled=True)
 
 
@@ -89,19 +91,32 @@ def print_pose(car: Car) -> Part:
     return Pos(0, 0, -floor(car)) * make_body(car)
 
 
-def support_zones(car: Car) -> tuple[Zone, ...]:
-    """Where the body needs support, in its print pose: the four arches, and under the edge
-    at the nose and at the tail."""
-    down, wide = floor(car), body.WIDE / 2
-    zones: list[Zone] = []
-    for (x, _, r), track in zip(car.arches, (car.front_track, car.rear_track)):
-        x, r = car.mm(x), car.mm(r)
+def _edge(car: Car, x: float) -> float:
+    """z of the lower edge of the body at x, both printed mm in the frame of the car."""
+    table = np.array(car.lines, float)
+    return car.mm(np.interp(x * car.scale, table[:, 0], table[:, -1]))
+
+
+def supports(car: Car) -> tuple[Support, ...]:
+    """The overhangs of the body in its print pose: the top of the four arches, and the lower
+    edge at the nose and at the tail."""
+    down, wide, length = floor(car), body.WIDE / 2, car.mm(car.length)
+    out = []
+    for (x, z, r), track, end in zip(car.arches, (car.front_track, car.rear_track),
+                                     ("front", "rear")):
+        x, r, top = car.mm(x), car.mm(r), car.mm(z + r) - down
         back = car.mm(track / 2 - car.tyre[0] / 2) - WHEEL_SIDE
-        top = car.mm(car.height) * 0.62 - down  # above the arch, below the windows
-        for y0, y1 in ((-wide, 8 - back), (back - 8, wide)):  # the feet of the branches too
-            zones.append((x - r - 8, y0, 0, x + r + 8, y1, top))
+        for side, y0, y1 in (("right", -wide, -back), ("left", back, wide)):
+            foot = (y0, y1 + 8) if y1 < 0 else (y0 - 8, y1)  # the branches lean inwards
+            out.append(Support(f"{end} {side} arch",
+                               (x - r - 8, foot[0], 0, x + r + 8, foot[1], top + 6),
+                               (x - 4, y0, top - 1.5, x + 4, y1, top + 0.1)))
     front, rear = (car.mm(x) for x, _, _ in car.arches)
     r = car.mm(car.arches[0][2])
-    zones.append((-10, -wide, 0, front - r + 4, wide, car.mm(300) - down))
-    zones.append((rear + r - 4, -wide, 0, car.mm(car.length) + 10, wide, car.mm(400) - down))
-    return tuple(zones)
+    for name, x0, x1, at in (("edge at the nose", -10, front - r + 4, 2.0),
+                             ("edge at the tail", rear + r - 4, length + 10, length - 5)):
+        z = _edge(car, at) - down
+        highest = max(_edge(car, x) for x in np.linspace(max(x0, 0), min(x1, length), 50)) - down
+        out.append(Support(name, (x0, -wide, 0, x1, wide, highest + 1),
+                           (at - 2, -wide, z - 1.2, at + 2, wide, z + 0.2)))
+    return tuple(out)
