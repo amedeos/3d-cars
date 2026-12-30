@@ -55,7 +55,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 ```sh
 uv sync
 uv run ruff check
-uv run pytest                       # ~20 s. Not with pytest-xdist: every worker starts many threads, and it takes longer
+uv run pytest                       # ~2 min. Not with pytest-xdist: every worker starts many threads, and it takes longer
 uv run cars3d list                  # the plates and the filaments to buy
 uv run cars3d export [--scale N]    # STL files and 3MF plates; exit 1 if a part has a problem
 uv run cars3d slice [--scale N]     # optional, PrusaSlicer CLI: checks, and plates become projects
@@ -127,7 +127,10 @@ uv run cars3d render [--scale N]    # PNG previews
 ## How the trim is built
 
 - **Every piece of trim is a strip between two edges** (`Band`): the sills, the sensor bar, the grille, the side vents, the front lip, the rear cladding. It is 0.4 mm thick, two layers, so that it bends round the corners: at the sharpest one, at the tail, with a radius of about 9 mm, its faces stretch by 2.3 %.
-- **The tool that cuts a strip's pocket is a loft of upright sections,** like the ducktail: six smooth faces. A tool of flat triangles, as for the windows, took ten to twenty times as long here, and its booleans failed.
+- **A strip stands out of the body by one layer** (`PROUD`, 0.2 mm), as on the real car. So the layer that shows lies above the pocket, and only the one under it has to clear the sloping edge. No layer reaches more than half a line over the next one: an earlier strip had up to 0.56 mm of its visible edge in the air.
+- **The strip and its pocket share their stations** (`edges()`), chosen on the left half and mirrored. When each had its own, they differed by 0.13 mm on the side vent, and the nose was lopsided.
+- **The tool that cuts a strip's pocket joins upright sections with straight faces.** Smooth faces swung to and fro near the flat tail, and at 1:18 and 1:22 the pocket fell apart. A tool of flat triangles, as for the windows, was slow, and its booleans failed.
+- **A strip that is too narrow at a small scale is left out** (`fits()`, `used()`), and `cars3d list` names it.
 - **The upper edge of a pocket must slope by 40° or more in the standing body.** The flanks lean outwards, so the draft of the strips is 42 to 62°. If `slice` finds a new overhang there, raise the `draft` of that strip.
 - **An edge may lie under the body or in a wheel arch.** The pocket goes on there, and the strip itself stops where the skin does (`visible()`).
 

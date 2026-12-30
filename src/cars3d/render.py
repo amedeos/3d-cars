@@ -258,7 +258,7 @@ def car_items(car: Car) -> list:
     """(solid, filament) of the body, its black panels, and plain discs where the wheels go."""
     from build123d import Cylinder, Plane, Pos, Rot
 
-    from .panels import fitted
+    from .panels import fitted, used
     from .shell import make_body
     from .spoiler import fitted as fitted_wing
 
@@ -267,7 +267,7 @@ def car_items(car: Car) -> list:
                "black") for x, track in zip(car.axles, (car.front_track, car.rear_track))
               for side in (1, -1)]
     black = []
-    for panel in car.panels:
+    for panel in used(car):
         black.append((fitted(car, panel), "black"))
         if panel.pair:
             black.append((fitted(car, panel).mirror(Plane.XZ), "black"))

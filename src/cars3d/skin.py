@@ -94,7 +94,7 @@ class Skin:
     def turned(self, view: str, x: float, z: float) -> float:
         """a, for a view around the car, of the left point at x and z. At the ends of the car
         it is 0, the centre line."""
-        if x <= self.x[0] or x >= self.x[-1]:
+        if min(abs(x - self.x[0]), abs(x - self.x[-1])) < 1e-6:  # not ==: they are computed
             return 0.0
         ahead = (x - self.axis[view]) * (-1 if view == "around_front" else 1)
         return float(np.arctan2(self.from_side(x, z)[1], ahead)) * self.radius
@@ -156,7 +156,9 @@ def unroll(outline: np.ndarray, lift, spacing: float):
         return coo_matrix((np.hstack([u, -u]).ravel(), (rows, columns)), (m, 2 * n)).tocsr()
 
     result = least_squares(error, flat.ravel(), slope, method="trf", x_scale=1.0, xtol=1e-10)
-    strain = np.abs(result.fun) / length
+    # a very short distance says little: a hair of change is a large share of it
+    long = length > 0.25 * spacing
+    strain = np.abs(result.fun[long]) / length[long]
     laid = result.x.reshape(n, 2)
     inside = LinearNDInterpolator(flat, laid)
 
