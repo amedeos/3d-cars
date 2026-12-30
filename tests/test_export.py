@@ -94,6 +94,17 @@ def test_a_broken_plan_does_not_stop_the_export(tmp_path, small_kit, capsys):
     assert set(export.read_plan(folder / "plan.json")) == {"one", "two"}
 
 
+def test_an_export_that_stops_half_way_leaves_no_plan(tmp_path, small_kit, monkeypatch):
+    export.export_all(IONIQ6, tmp_path)
+
+    def broken(*args):
+        raise RuntimeError("3mf mesh is invalid")
+    monkeypatch.setattr(export, "write_3mf", broken)
+    with pytest.raises(RuntimeError):
+        export.export_all(IONIQ6, tmp_path)
+    assert not (tmp_path / "ioniq6_24/3mf/plan.json").exists()
+
+
 def test_nothing_is_written_if_a_plate_does_not_fit(tmp_path, small_kit):
     small_kit(Plate("one", "black", (Item("long", Pos(0, 0, 1) * Box(260, 4, 2)),)))
     with pytest.raises(ValueError, match="bed"):

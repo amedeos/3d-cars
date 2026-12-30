@@ -41,8 +41,10 @@ for k in range(1, 21):
                      else ";TYPE:Solid infill")
         lines.append("G1 X10 Y10 E.5")
     lines.append("M486 S-1")
-if probe and (cfg.get("support") or cfg.get("air") and "--no-dont-support-bridges" in args):
-    lines.append(";TYPE:Support material")
+for obj in cfg.get("support", []) if probe else []:
+    lines += [f"M486 S{obj}", ";TYPE:Support material", "G1 X10 Y10 E.5", "M486 S-1"]
+for obj in cfg.get("air", []) if probe and "--no-dont-support-bridges" in args else []:
+    lines += [f"M486 S{obj}", ";TYPE:Support material interface", "G1 X10 Y10 E.5", "M486 S-1"]
 lines += ["; estimated printing time (normal mode) = 5m 1s", "; filament used [g] = 1.23",
           "; prusaslicer_config = begin", "; printer_settings_id = MK4", "; binary_gcode = 0",
           "; print_settings_id = STRUCTURAL", f"; filament_colour = {colour}",
@@ -94,7 +96,7 @@ def test_a_good_plate_becomes_a_project_and_can_be_sliced_again(run, capsys):
 @pytest.mark.parametrize("cfg, message", [
     ({"m600": [1.2]}, "expected M600 at [1.0], found [1.2]"),
     ({"m600": []}, "expected M600 at [1.0], found []"),
-    ({"support": True}, "needs support (1 extrusions)"),
+    ({"support": [1]}, "cube 2 needs support (up to Z 4.00)"),
     ({"bridges": [[0, 2.0]]}, "no bridge infill at Z [2.0] in cube 2"),
     ({"forget_colour": True}, "the project starts in #FF8000"),
     ({"fail": ["cubes"]}, "slicing cubes.3mf failed"),
@@ -107,11 +109,16 @@ def test_a_plate_with_a_problem_stays_as_it_was(run, capsys, cfg, message):
 
 
 def test_a_bridge_over_air_that_the_design_does_not_list(run, capsys):
-    assert run(air=True) == 0  # the plate lists bridges: the probe leaves them out
-    run.design(bridges=())
-    assert run(air=True) == 1
-    assert "a bridge that the design does not list" in capsys.readouterr().out
-    assert run() == 0
+    assert run(air=[0, 1]) == 0  # both cubes list their bridge
+    path = run.plate.with_name("plan.json")
+    plan = json.loads(path.read_text())
+    plan["cubes"]["bridges"]["cube 2"] = []
+    path.write_text(json.dumps(plan))
+    assert run(air=[0]) == 0
+    assert run(air=[0, 1]) == 1  # cube 1's list does not excuse cube 2
+    out = capsys.readouterr().out
+    assert "cube 2 needs support, or has a bridge that the design does not list" in out
+    assert "cube 1 needs" not in out
 
 
 def test_a_part_that_failed_its_checks_never_becomes_a_project(run, capsys):

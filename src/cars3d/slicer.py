@@ -9,8 +9,8 @@ Run `cars3d export` first, then `cars3d slice`. For every plate of plan.json it:
    at its height and in its colour, and every listed ceiling printed as a bridge, in each
    object;
 3. slices again with automatic supports on: they must create nothing. The MK4 profiles only
-   build supports inside enforcers, so a normal slice can never show a missing support. If
-   the plate lists no bridges, a bridge over air counts as a missing support too;
+   build supports inside enforcers, so a normal slice can never show a missing support. In
+   a part that lists no bridges, a bridge over air counts as a missing support too;
 4. if all is well, replaces the plate with a PrusaSlicer project of the same name: the plate
    plus the full print settings. A plate with a problem stays as it was.
 
@@ -54,7 +54,7 @@ PART = ".part"  # the project goes there, beside the plate, just before it takes
 # real support still prints its first layer.
 AUTO_SUPPORT = ("--support-material", "--support-material-auto",
                 "--raft-first-layer-expansion", "0")
-BRIDGES_ALLOWED, NO_BRIDGES = "--dont-support-bridges", "--no-dont-support-bridges"
+SKIP_BRIDGES, SUPPORT_BRIDGES = "--dont-support-bridges", "--no-dont-support-bridges"
 # a plate that cannot be sliced is a problem of that plate, and the others go on (zlib.error
 # and EOFError come from a damaged 3MF, like BadZipFile)
 SLICE_ERRORS = (RuntimeError, ValueError, OSError, zipfile.BadZipFile, zlib.error, EOFError)
@@ -115,10 +115,10 @@ def summary(gcode: Path) -> dict:
             m600_z.append(z)
     return {
         "m600_z": m600_z,
-        "bridges": bridge_layers(text),
+        "bridges": layers_with(text, "Bridge infill"),
+        "supports": layers_with(text, "Support material"),
         "time": value("estimated printing time (normal mode)"),
         "filament_g": value("filament used [g]"),
-        "support_lines": text.count(";TYPE:Support material"),
         "printer": value("printer_settings_id"),
         "print": value("print_settings_id"),
         "colour": value("filament_colour"),
@@ -132,12 +132,12 @@ EXTRUDES = re.compile(r"^G[123] (?=.*\b[XY]-?[\d.])(?=.*\bE(\d*\.?\d+))")
 LABEL = re.compile(r'S(-?\d+)(?:\s+A"?(.*?)"?)?\s*')
 
 
-def bridge_layers(text: str) -> dict[str, list[float]]:
-    """Object name -> print_z of every layer in which it prints bridge infill. PrusaSlicer
-    labels the objects for the firmware: `M486 S<id>` starts an object's moves, `M486 S-1`
+def layers_with(text: str, wanted: str) -> dict[str, list[float]]:
+    """Object name -> print_z of every layer in which it prints the role `wanted` (or one
+    that starts with it: "Support material interface"). PrusaSlicer labels the objects for the firmware: `M486 S<id>` starts an object's moves, `M486 S-1`
     ends them, and `M486 A<name>` names the id (an id is not a copy number). The role
     carries over an object change without a new ;TYPE line. Every labelled object is a key,
-    also one without bridges. A G-code without labels gives one key, "plate"."""
+    also one without this role. A G-code without labels gives one key, "plate"."""
     names: dict[int, str] = {}
     found: dict[int | None, list[float]] = {None: []}
     obj = z = role = None
@@ -158,7 +158,7 @@ def bridge_layers(text: str) -> dict[str, list[float]]:
                 name = rest[1:].strip().strip('"')
             if name and obj is not None:
                 names[obj] = name
-        elif role == "Bridge infill" and z is not None:
+        elif role is not None and role.startswith(wanted) and z is not None:
             m = EXTRUDES.match(line)
             if m and float(m.group(1)) > 0 and z not in found[obj]:
                 found[obj].append(z)
@@ -186,6 +186,28 @@ def bridge_issues(found: dict[str, list[float]], wanted: dict[str, list[float]])
         missing = [z for z in ceilings if z not in found[name]]
         if missing:
             issues.append(f"no bridge infill at Z {missing} in {name}")
+    return issues
+
+
+def support_issues(cmd: list[str], plain: Path, want: "Wanted", tmp: Path) -> list[str]:
+    """Overhangs that need support, for each object. The first probe supports bridges too:
+    an object that lists none must get no support at all. If an object needs support there
+    but lists bridges, a second probe without them tells the bridges from the overhangs."""
+    def probe(bridges: str) -> dict[str, list[float]]:
+        gcode = tmp / "probe.gcode"
+        slice_plate(cmd, plain, gcode, want.profile, (*AUTO_SUPPORT, bridges))
+        found = {name: z for name, z in summary(gcode)["supports"].items() if z}
+        # PrusaSlicer names a lone object after the file
+        return {next(iter(want.bridges)): z for z in found.values()} if (
+            len(want.bridges) == 1) else found
+
+    found = probe(SUPPORT_BRIDGES)
+    issues = [f"{name} needs support, or has a bridge that the design does not list (support "
+              f"up to Z {max(z):.2f})" for name, z in sorted(found.items())
+              if not want.bridges.get(name)]
+    if any(want.bridges.get(name) for name in found):
+        issues += [f"{name} needs support (up to Z {max(z):.2f})"
+                   for name, z in sorted(probe(SKIP_BRIDGES).items()) if want.bridges.get(name)]
     return issues
 
 
@@ -290,13 +312,7 @@ def check_plate(cmd: list[str], plate: Path, plan: dict,
     gcode = tmp / f"{plate.stem}.gcode"
     slice_plate(cmd, plain, gcode, want.profile, ("--filament-colour", want.start))
     info = summary(gcode)
-    probe = tmp / f"{plate.stem}.supports.gcode"
-    allowed = any(want.bridges.values())
-    slice_plate(cmd, plain, probe, want.profile,
-                (*AUTO_SUPPORT, BRIDGES_ALLOWED if allowed else NO_BRIDGES))
-    if support := summary(probe)["support_lines"]:
-        issues.append(f"needs support ({support} extrusions)"
-                      + ("" if allowed else ", or has a bridge that the design does not list"))
+    issues += support_issues(cmd, plain, want, tmp)
     # the project alone (no profile options) is what gets printed: the same checks again
     project = tmp / "projects" / plate.name
     make_project(plain, config_from_gcode(gcode), project)

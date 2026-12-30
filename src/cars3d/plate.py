@@ -18,8 +18,8 @@ class Item:
     """A part in its print pose (z = 0 on the bed), printed `copies` times.
 
     `bridges` lists the print_z of its ceilings that must print as bridges. List every one:
-    on a plate that lists none, `slice` refuses any bridge over air, but on a plate that
-    lists some it cannot tell a forgotten one from the others.
+    `slice` refuses any bridge over air in a part that lists none, but in a part that lists
+    some it cannot tell a forgotten one from the others.
     """
 
     name: str

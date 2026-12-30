@@ -152,6 +152,9 @@ def export_all(car: Car, out: Path = P.OUT) -> dict[str, list[str]]:
         report[name] = check(part) + write_stl(part, stl_dir / f"{name}.stl")
         print(f"{name:28s} {part.volume / 1000:6.1f} cm3  {'; '.join(report[name]) or 'OK'}")
     _remove_outdated(mf_dir, set(layout))
+    # the new plan comes last: if this run stops half-way there is no plan, and slice cannot
+    # check new plates against an old one
+    (mf_dir / PLAN).unlink(missing_ok=True)
     for p in kit:
         write_3mf(mf_dir / f"{p.name}.3mf", p, layout[p.name])
         note = ", ".join(f"Z {z:.2f} -> {c}" for z, c in p.changes)

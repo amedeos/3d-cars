@@ -48,7 +48,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 
 ## Environment and commands
 
-- Python 3.14 (3.13 also works), [uv](https://docs.astral.sh/uv/), [build123d](https://github.com/gumyr/build123d) 0.13, numpy, scipy, shapely 2.
+- Python 3.14 (3.13 also works), [uv](https://docs.astral.sh/uv/), [build123d](https://github.com/gumyr/build123d) 0.15 (its CAD kernel is OCCT 8, module `nanocct`), numpy, scipy, shapely 2.
 
 ```sh
 uv sync
@@ -97,7 +97,7 @@ uv run cars3d render [--scale N]    # PNG previews
 - PrusaSlicer ignores the object colours of a 3MF and shows the first layers in the filament profile's colour. So `slice` passes the start filament with `--filament-colour`. The GUI then marks the filament preset as "(modified)": this is expected.
 - `slice` refuses a plate with `Metadata/Slic3r_PE_model.config` (settings per object, from a save in the GUI): they can switch the support check off. It also refuses a plate whose parts failed the checks of `export` (`problems` in `plan.json`).
 - The CLI crashes on `--export-3mf` without a display. So `slicer.py` slices to text G-code, copies its settings block into `Metadata/Slic3r_PE.config` and sets `binary_gcode = 1` again.
-- The MK4 profiles build supports only inside support enforcers, so a normal slice never shows a missing support. The probe (`AUTO_SUPPORT`) turns automatic supports on. Ceilings that must print as bridges go into `Item.bridges`, and the G-code must bridge them in every copy. On a plate that lists none, the probe also refuses a bridge over air; on a plate that lists some it cannot, so list every one.
+- The MK4 profiles build supports only inside support enforcers, so a normal slice never shows a missing support. The probe (`AUTO_SUPPORT`) turns automatic supports on. Ceilings that must print as bridges go into `Item.bridges`, and the G-code must bridge them in every copy. In a part that lists none, the probe also refuses a bridge over air; in a part that lists some it cannot, so list every one.
 
 ## build123d gotchas
 
