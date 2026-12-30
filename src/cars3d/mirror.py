@@ -28,6 +28,9 @@ CLR = HUB_CLR  # between a tongue and its hole, per side: tight, from the fit ga
 TONGUE = (1.6, P.layers(6))  # along w and z (mm)
 BACK = 2.5  # the tongue for the car lies this much further back, where the window is higher (mm)
 SHOULDER = 0.45  # the arm is wider than its tongues by this, on both sides
+# of the hole in the body (degrees). At 45, 50 and 52, PrusaSlicer wanted support under the ridge
+# at some heights of the layers; at 55 at none of ten
+ROOF = 55.0
 INTO_CAR, INTO_HOUSING = 5.0, 3.4  # the length of the tongues (mm): easy to tell apart
 END = 0.3  # the holes are deeper by this
 SKIN = P.lines(2)  # the least wall of the housing round the hole, and between it and the glass
@@ -148,7 +151,8 @@ def hole(car: Car) -> Part:
     half, a = TONGUE[0] / 2 + CLR, TONGUE[1] / 2 + CLR
     outer = _skin_u(car, w + half, z - a) + 2
     inner = arm_outline(car).bounds[0] - END
-    profile = ((-half, -a), (half, -a), (half, a), (0, a + half), (-half, a))
+    peak = a + half * np.tan(np.radians(ROOF))
+    profile = ((-half, -a), (half, -a), (half, a), (0, peak), (-half, a))
     points = [(*(origin + outer * along + (w + d) * ahead), z + h) for d, h in profile]
     return Part() + extrude(make_face(Polyline(*points, close=True)), amount=outer - inner,
                             dir=(*-along, 0))

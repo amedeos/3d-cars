@@ -83,6 +83,14 @@ def test_the_hole_ends_inside_the_wall(door):
     assert hole.distance_to(shell.void(CAR)) > 2 * P.LINE_W
 
 
+def test_the_window_hides_the_hole(door):
+    # what the hole takes outside the pocket of the window lies deep under the skin
+    rest = (mirror.hole(CAR) & door) - panels.pocket(CAR, WINDOW)
+    for x, y, z in (tuple(v) for v in rest.vertices()):
+        assert y < skin(CAR).from_side(x, z)[1] - 0.5
+    assert mirror.ROOF >= 55
+
+
 def test_the_side_window_has_a_slot_for_the_arm():
     slot = mirror.slot(CAR)
     for right in (False, True):
