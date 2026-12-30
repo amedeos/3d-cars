@@ -56,9 +56,9 @@ The wing goes on the step behind the rear window, with its straighter long edge 
 
 ## The black trim
 
-`trim_black` holds eight strips in black **Prusament PETG**, only 0.4 mm thick: two sills, the sensor bar across the nose, the grille, two side vents, the front lip and the cladding of the rear bumper. The black glass of the two headlights is on this plate too (see below). It takes 32 minutes and 1 g.
+`trim_black` holds the black trim in **Prusament PETG**. Seven strips are only 0.4 mm thick: two sills, the grille, two side vents, the front lip and the cladding of the rear bumper. The eighth part, the sensor bar across the nose, prints standing, already curved. The black glass of the two headlights is on this plate too (see below). It takes 32 minutes and 1 g.
 
-They print flat, with the smooth face on top, and go into their pockets like the windows, but stand out by 0.2 mm, like the trim of the real car. The sensor bar, the front lip and the rear cladding bend round the corners of the car: glue the middle first, let it hold, and then work towards the ends. Strips of masking tape hold the ends until the glue is dry.
+The thin strips print flat, with the smooth face on top, and go into their pockets like the windows, but stand out by 0.2 mm, like the trim of the real car. The front lip and the rear cladding bend round the corners of the car: glue the middle first, let it hold, and then work towards the ends. Strips of masking tape hold the ends until the glue is dry. The sensor bar needs no bending: slide it in from the front, dry first, and then glue it.
 
 ## The lamps
 

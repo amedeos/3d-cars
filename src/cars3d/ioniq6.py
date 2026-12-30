@@ -98,9 +98,6 @@ TRIM = (
          lower=((1235, 180), (3440, 180)),
          upper=((1235, 268), (1800, 275), (2400, 285), (2900, 297), (3130, 308), (3200, 340),
                 (3330, 462), (3440, 480)), pair=True, draft=55),
-    Band("sensor_bar", "around_front",
-         lower=((0, 572), (200, 573), (465, 578)),
-         upper=((0, 612), (200, 614), (465, 620)), draft=42),
     Band("grille", "around_front",
          lower=((0, 352), (60, 352), (160, 355)),
          upper=((0, 425), (60, 424), (160, 420))),
@@ -129,12 +126,19 @@ LAMPS = (
               (0.18, 0.44, 0.32, 0.55), (0.355, 0.35, 0.51, 0.46), (0.545, 0.415, 0.66, 0.525))),
 )
 
-# The light bar across the tail, from the same sources. Its lower edge must lie in a plane.
-LIGHT_BAR = Bar(
-    "tail_light", "around_rear",
-    lower=((4855, 779), (4720, 778), (4650, 770), (4500, 752), (4350, 738), (4300, 734)),
-    upper=((4855, 843), (4700, 845), (4650, 842), (4500, 810), (4350, 770), (4300, 758)),
-    colour="red", light=(0.36, 0.62))
+# Two strips that go round the corners of the car: the black one across the nose, with the sensors
+# behind it, and the light bar across the tail. Their lower edges must lie in a plane. The edges
+# are those of the pocket, and the bar is about 0.5 mm (printed) lower: that is a lot for the
+# thin sensor bar, so its pocket is 5 mm (real) higher than the strip in the drawing.
+BARS = (
+    Bar("sensor_bar", "around_front",
+        lower=((0, 570), (200, 571), (465, 576)),
+        upper=((0, 615), (200, 617), (465, 623))),
+    Bar("tail_light", "around_rear",
+        lower=((4855, 779), (4720, 778), (4650, 770), (4500, 752), (4350, 738), (4300, 734)),
+        upper=((4855, 843), (4700, 845), (4650, 842), (4500, 810), (4350, 770), (4300, 758)),
+        colour="red", light=(0.36, 0.62)),
+)
 
 # The two spoilers. Plan and heights come from the same drawings; how they curve across the
 # car comes from the photos, so that is less exact.
@@ -166,7 +170,7 @@ IONIQ6 = Car(
     windows=WINDOWS,
     trim=TRIM,
     lamps=LAMPS,
-    bar=LIGHT_BAR,
+    bars=BARS,
     lip=DUCKTAIL,
     wing=WING,
     arches=((850, 355, 415), (3800, 340, 415)),

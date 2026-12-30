@@ -66,15 +66,15 @@ class Lamp(Band):
 
 @dataclass(frozen=True)
 class Bar(Band):
-    """A strip of black glass across the whole car, with a light along it. It prints standing on
-    its lower edge, already curved, so this edge must lie in a plane.
+    """A strip of black across the whole car that prints standing on its lower edge, already
+    curved. So this edge must lie in a plane.
 
     `light` is the part of the height that shines, in the middle of the car: from its lower
-    edge (0) to its upper one (1).
+    edge (0) to its upper one (1). None: the bar is plain black.
     """
 
-    colour: str = "red"
-    light: tuple[float, float] = (0.0, 1.0)
+    colour: str = "red"  # of the light
+    light: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -120,7 +120,7 @@ class Car:
     windows: tuple[Panel, ...] = ()
     trim: tuple[Band, ...] = ()
     lamps: tuple[Lamp, ...] = ()
-    bar: Bar | None = None
+    bars: tuple[Bar, ...] = ()
     lip: Lip | None = None
     wing: Wing | None = None
     scale: float = 24.0  # 24 means 1:24

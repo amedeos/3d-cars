@@ -44,15 +44,19 @@ def plates(car: Car) -> list[Plate]:
                    for group in (car.windows, car.trim + car.lamps))
     if car.wing:  # as thin and as smooth as the windows, and in the same black
         glass.append(Item("wing", make_wing(car)))
-    thin = [Plate(name, "black", tuple(items), ironing=True)
-            for name, items in (("glass_and_wing_black", glass), ("trim_black", trim)) if items]
-    gear = _running_gear(car) if wheels_fit(car) else []
     lamps = [Plate(f"{lamp.name}_{lamp.colour}", lamp.colour,
                    tuple(_panes(car, (backing(car, lamp),))), ironing=True)
              for lamp in car.lamps if lamp in used(car) and lights(car, lamp)]
-    if car.bar and bar.fits(car):
-        lamps.append(Plate(f"{car.bar.name}_black_{car.bar.colour}", "black",
-                           (Item(car.bar.name, bar.make_bar(car)),), changes=bar.changes(car)))
+    for strip in bar.used(car):
+        item = Item(strip.name, bar.make_bar(car, strip))
+        if strip.light:
+            lamps.append(Plate(f"{strip.name}_black_{strip.colour}", "black", (item,),
+                               changes=bar.changes(car, strip)))
+        else:
+            trim.append(item)
+    thin = [Plate(name, "black", tuple(items), ironing=True)
+            for name, items in (("glass_and_wing_black", glass), ("trim_black", trim)) if items]
+    gear = _running_gear(car) if wheels_fit(car) else []
     return [
         *gear,
         *thin,

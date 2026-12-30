@@ -108,8 +108,7 @@ def make_body(car: Car) -> Part:
                          * Cylinder(car.mm(r), body.WIDE) for x, z, r in car.arches]
     part = Part() + body.full(car) - void(car)
     part -= openings - inner  # the arches go through the wall only
-    part -= pockets(car)
-    return part - bar.pocket(car) if car.bar and bar.fits(car) else part
+    return part - pockets(car) - bar.pockets(car)
 
 
 def floor(car: Car) -> float:
