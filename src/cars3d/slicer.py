@@ -58,8 +58,8 @@ PART = ".part"  # the project goes there, beside the plate, just before it takes
 AUTO_SUPPORT = ("--support-material", "--support-material-auto",
                 "--raft-first-layer-expansion", "0")
 # A plate whose design lists supports prints with these. Organic: on the body of the Ioniq 6 it
-# needs 4 g, and three thin branches in each arch touch only the edge. Snug and grid need 5
-# and 13 g, and put towers inside the body as well. From the bed only: no scars elsewhere.
+# needs 4 g, in a few thin branches that you reach from outside. Snug and grid need 5 and 13 g,
+# and put towers inside the body as well. From the bed only: no scars elsewhere.
 SUPPORTS = ("--support-material", "--support-material-auto", "--support-material-style",
             "organic", "--support-material-buildplate-only")
 SKIP_BRIDGES, SUPPORT_BRIDGES = "--dont-support-bridges", "--no-dont-support-bridges"

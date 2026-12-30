@@ -23,7 +23,7 @@ def test_the_wheels_do_not_touch_the_body():
     for x, track in zip(CAR.axles, (CAR.front_track, CAR.rear_track)):
         for side in (1, -1):
             tyre = (Pos(CAR.mm(x), side * CAR.mm(track) / 2, radius) * Rot(90, 0, 0)
-                    * Cylinder(radius + 0.5, CAR.mm(CAR.tyre[0]) + 1))
+                    * Cylinder(radius + 0.7, CAR.mm(CAR.tyre[0]) + 1))
             assert (BODY & tyre).volume == pytest.approx(0, abs=1e-6)
 
 
