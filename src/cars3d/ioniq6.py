@@ -166,22 +166,23 @@ MIRROR = Mirror(
 # official photos (the wheels fix their scale). Those of the hood and of the trunk are the least
 # exact. A line ends a little inside the pocket of a window, a strip or a lamp, or in an arch.
 SEAMS = (
-    Seam("front_door", "from_side", ((1440, 1020), (1368, 950), (1342, 820), (1332, 570),
-                                     (1345, 375), (1362, 262))),
+    Seam("front_door", "from_side", ((1545, 1016), (1445, 985), (1380, 932), (1345, 820),
+                                     (1332, 570), (1345, 375), (1362, 262))),
     Seam("rear_door", "from_side", ((2549, 1045), (2529, 960), (2522, 780), (2514, 570),
                                     (2486, 430), (2490, 270))),
-    Seam("rear_door_end", "from_side", ((3600, 1030), (3640, 930), (3643, 865), (3606, 760),
-                                        (3517, 657), (3440, 565))),
+    Seam("rear_door_end", "from_side", ((3600, 1030), (3640, 930), (3643, 865), (3622, 785),
+                                        (3590, 712), (3572, 645))),
     *(Seam(f"{door}_handle", "from_side", smooth=False, points=(
         (x, z), (x + 190, z), (x + 190, z + 38), (x, z + 38), (x, z)))
       for door, x, z in (("front", 2270, 841), ("rear", 3290, 848))),
     Seam("front_bumper", "from_side", ((545, 806), (640, 775), (722, 700))),
     Seam("rear_bumper", "from_side", ((4312, 746), (4180, 700), (4035, 632))),
-    Seam("hood", "from_top", ((420, 768), (520, 800), (700, 815), (1000, 818), (1180, 812),
-                              (1250, 755))),
+    Seam("hood", "from_top", ((440, 826), (520, 798), (620, 800), (760, 808), (1000, 812),
+                              (1180, 803), (1270, 770), (1345, 712))),
     Seam("hood_front", "from_top", ((130, 0), (135, 150), (147, 330), (158, 480), (160, 575))),
-    Seam("quarter", "from_top", ((3945, 722), (4080, 625))),
-    Seam("trunk", "from_top", ((4040, 749), (4200, 728), (4350, 708), (4490, 688), (4590, 668))),
+    Seam("quarter", "from_top", ((3895, 746), (3950, 712), (4045, 640), (4080, 588))),
+    Seam("trunk", "from_top", ((3975, 751), (4090, 742), (4200, 727), (4350, 707), (4490, 693),
+                               (4560, 696), (4615, 712))),
     Seam("trunk_lid", "from_rear", ((0, 697), (150, 697), (300, 698), (400, 704), (452, 727),
                                     (474, 790))),
     Seam("charging_door", "from_side", side="right", points=tuple(

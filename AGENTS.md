@@ -187,6 +187,7 @@ uv run cars3d render [--scale N]    # PNG previews
 - **Where the lines come from:** the doors and the handles from the side view and an official photo from the side, the charging door (on the right side only) and the lids from three-quarter photos. Those are the least exact: compare them with the owner's photos after the delivery.
 - **A tool must not run over its own start.** The ring of the charging door did, for 30°. The tool was "valid", also when it was taken from a block, but the body from which it was taken lost everything but the ring. A ring comes in two halves now, and a handle in four straight sides. One solid ring of flat triangles was sound too, and destroyed the body as well: try every tool on the body, not on a block. `test_panels.py` compares the size of the body.
 - **Do not join the tools before the cut.** Two halves of a line that met on the centre line did not join, and one of them got lost without an error. So a line that crosses the car is one tool, and `grooves()` gives the tools one by one. `test_every_gap_is_really_in_the_body` looks at both sides of the finished body.
+- **Every gap ends in a pocket or an arch, and crosses its edge at 30° or more.** A line beside a pocket leaves a rib that the nozzle cannot print, and `slice` does not see that. `test_a_gap_meets_the_pockets_and_the_arches_cleanly` measures it.
 - **The fin prints standing on its base,** and every layer lies inside the one below. It stands 0.4 mm deep in the roof.
 
 ## build123d gotchas

@@ -5,8 +5,9 @@ from itertools import pairwise
 
 import numpy as np
 import pytest
+from shapely.geometry import LineString, Point, Polygon, box
 
-from cars3d import body, export, fin, seams, shell
+from cars3d import bar, body, export, fin, panels, seams, shell
 from cars3d import params as P
 from cars3d.ioniq6 import IONIQ6 as CAR
 from cars3d.skin import skin
@@ -42,6 +43,49 @@ def test_the_rings_leave_the_body_whole(scale):
         assert left.is_valid and len(left.solids()) == 1, seam.name
         assert export.mesh_problems(left) == [], seam.name
         assert left.volume == pytest.approx(skin_only.volume, rel=1e-3), seam.name
+
+
+@pytest.fixture(scope="module")
+def openings() -> dict:
+    """Where the skin of the right half is cut away. For every pocket and every arch: whether a
+    point of the skin is in it, and the points of its edge."""
+    surface, out = skin(CAR), {}
+
+    def add(name, view, shape):
+        def inside(p):
+            flat = {"from_side": (p[0], p[2]), "from_top": (p[0], p[1])}.get(view)
+            return shape.contains(Point(flat or (surface.turned(view, p[0], p[2]), p[2])))
+        edge = [getattr(surface, view)(*q) for q in shape.exterior.segmentize(0.3).coords]
+        out[name] = inside, np.array(edge)
+
+    for panel in panels.used(CAR):
+        add(panel.name, panel.view, panels.outline(CAR, panel))
+    for strip in bar.used(CAR):
+        table = bar.table(CAR, strip)
+        add(strip.name, strip.view, Polygon([*table[:, [0, 1]], *table[::-1, [0, 2]]]))
+    low = CAR.mm(max(row[-1] for row in CAR.lines))  # the skin ends there
+    for k, (x, z, r) in enumerate(CAR.arches):
+        arch = Point(CAR.mm(x), CAR.mm(z)).buffer(CAR.mm(r), 64)
+        add(f"arch_{k}", "from_side", arch & box(0, low, 999, 99))
+    return out
+
+
+@SEAMS
+def test_a_gap_meets_the_pockets_and_the_arches_cleanly(seam, openings):
+    # a line that runs beside a pocket leaves a rib thinner than the nozzle can print, and one that
+    # stops before it ends in the middle of the paint
+    points = np.array(seam.points, float) / CAR.scale
+    runs = seams._smooth(points) if seam.smooth else [run for run, _ in seams._straight(points)]
+    line = np.vstack([np.array(LineString(run).segmentize(0.15).coords) for run in runs])
+    at = [seams.on_skin(CAR, seam, *p)[0] for p in line]
+    where = [{name for name, (inside, _) in openings.items() if inside(p)} for p in at]
+    if not np.allclose(points[0], points[-1]):
+        assert where[-1], "the end"
+        assert where[0] or seams._across(seam) is not None, "the start"
+    for name, (_, edge) in openings.items():
+        near = [p for p, there in zip(at, where) if not there
+                and np.linalg.norm(edge - p, axis=1).min() < seams.WIDE / 2 + P.MIN_STROKE]
+        assert 0.15 * len(near) < 1.3, name  # it crosses the edge at 30 degrees or more
 
 
 def test_the_gaps_do_not_weaken_the_body():
