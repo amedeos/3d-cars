@@ -49,6 +49,19 @@ class Band:
 
 
 @dataclass(frozen=True)
+class Lamp(Band):
+    """A strip of black glass with lights on it, which rise in another filament.
+
+    `lit` holds rectangles (s0, t0, s1, t1): s runs along the strip from 0 to 1, from the front
+    to the rear of the left side, or from the right to the left across the car; t runs from the
+    lower edge (0) to the upper one (1).
+    """
+
+    colour: str = "white"
+    lit: tuple[tuple[float, float, float, float], ...] = ()
+
+
+@dataclass(frozen=True)
 class Lip:
     """A ducktail: a lip at the end of the deck, in the colour of the body (real mm)."""
 
@@ -90,6 +103,7 @@ class Car:
     arches: tuple[tuple[float, float, float], ...]  # x, z, radius of each wheel arch
     windows: tuple[Panel, ...] = ()
     trim: tuple[Band, ...] = ()
+    lamps: tuple[Lamp, ...] = ()
     lip: Lip | None = None
     wing: Wing | None = None
     scale: float = 24.0  # 24 means 1:24
@@ -124,7 +138,7 @@ class Car:
 
     @property
     def panels(self) -> tuple[Panel | Band, ...]:
-        return self.windows + self.trim
+        return self.windows + self.trim + self.lamps
 
     @property
     def folder(self) -> str:

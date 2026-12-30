@@ -73,7 +73,7 @@ uv run cars3d render [--scale N]    # PNG previews
 | `src/cars3d/params.py` | Printed millimetres that never scale: the layer grid (`LAYER`, `layers()`, `layer_top()`, `snap_up()`, `on_grid()`), line widths (`lines()`, `MIN_STROKE`, `MIN_GAP`), the bed, `OUT` |
 | `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
 | `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Panel`, a window drawn as an outline; `Band`, a strip of trim between two edges; `Lip` and `Wing`, the spoilers |
-| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `DUCKTAIL`, `WING` |
+| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `LAMPS`, `DUCKTAIL`, `WING` |
 | `body.py` | From `Car.lines` to a solid: smoothing splines along the car (`lines()`), sections (`section()`), the skin as points (`grid()`), `full()` (no wheel arches), `shape()` (with them) |
 | `surface.py` | One bicubic surface through a grid (`bicubic()`, the only function that uses the CAD kernel directly), the solid under it (`closed()`), the grid moved inwards for a shell (`inside()`) |
 | `skin.py` | Finds points of a view on the surface (`Skin.from_side()`, `from_top()`, and `around_front()` and `around_rear()` for strips that bend round the nose and the tail), and lays a piece of the surface flat (`unroll()`, which also returns the strain) |
@@ -128,7 +128,7 @@ uv run cars3d render [--scale N]    # PNG previews
 
 ## How the trim is built
 
-- **Every piece of trim is a strip between two edges** (`Band`): the sills, the sensor bar, the grille, the side vents, the front lip, the rear cladding. It is 0.4 mm thick, two layers, so that it bends round the corners: at the sharpest one, at the tail, with a radius of about 9 mm, its faces stretch by 2.3 %.
+- **Every piece of trim, and every lamp, is a strip between two edges** (`Band`): the sills, the sensor bar, the grille, the side vents, the front lip, the rear cladding. It is 0.4 mm thick, two layers, so that it bends round the corners: at the sharpest one, at the tail, with a radius of about 9 mm, its faces stretch by 2.3 %.
 - **A strip stands out of the body by one layer** (`PROUD`, 0.2 mm), as on the real car. So the layer that shows lies above the pocket, and only the one under it has to clear the sloping edge. No layer reaches more than half a line over the next one: an earlier strip had up to 0.56 mm of its visible edge in the air.
 - **The strip and its pocket share their stations** (`edges()`), chosen on the left half and mirrored. When each had its own, they differed by 0.13 mm on the side vent, and the nose was lopsided.
 - **The tool that cuts a strip's pocket joins upright sections with straight faces.** Smooth faces swung to and fro near the flat tail, and at 1:18 and 1:22 the pocket fell apart. A tool of flat triangles, as for the windows, was slow, and its booleans failed.
@@ -136,6 +136,13 @@ uv run cars3d render [--scale N]    # PNG previews
 - **Check a flat strip against the points that `unroll()` laid flat,** not against its own interpolation: an edge with teeth of 0.13 mm passed a test that used the same function twice.
 - **The upper edge of a pocket must slope by 40° or more in the standing body.** The flanks lean outwards, so the draft of the strips is 42 to 62°. If `slice` finds a new overhang there, raise the `draft` of that strip.
 - **An edge may lie under the body or in a wheel arch.** The pocket goes on there, and the strip itself stops where the skin does (`visible()`).
+
+## How the lamps are built
+
+- **A lamp is a strip with lights on it** (`Lamp`): two black layers like the trim, then two layers of white or red after one M600. `lit` gives the lights as rectangles in shares of the strip's length and height.
+- **At 1:24 a pixel is smaller than a line.** So a group of five daytime running lights is one dash, and the red pixels are one line. No "IONIQ 6" letters over it: their strokes would be 0.2 mm.
+- **In the views around the car, a ray meets a straight line between two points of the outline.** An earlier version interpolated angles and distances: under the edge of the tail, where the outline gets wide at once, it was 0.8 mm off, and the tail light came out wavy. The test measures 60 points of every strip against the surface.
+- **The upper edge of the headlights is 10 mm (real) too low on purpose,** see the comment at `LAMPS`.
 
 ## How the wheels turn
 

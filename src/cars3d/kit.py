@@ -3,7 +3,7 @@
 from . import params as P
 from .car import Car, Panel
 from .chassis import gauge_axle, make_chassis, make_gauge
-from .panels import pane, used
+from .panels import light_change, pane, used
 from .plate import FINE, Item, Plate
 from .shell import print_pose, supports
 from .spoiler import make_wing
@@ -46,9 +46,13 @@ def plates(car: Car) -> list[Plate]:
     thin = [Plate(name, "black", tuple(items), ironing=True)
             for name, items in (("glass_and_wing_black", glass), ("trim_black", trim)) if items]
     gear = _running_gear(car) if wheels_fit(car) else []
+    lamps = [Plate(f"{lamp.name}_black_{lamp.colour}", "black", tuple(_panes(car, (lamp,))),
+                   changes=(light_change(lamp),), ironing=True)
+             for lamp in car.lamps if lamp in used(car)]
     return [
         *gear,
         *thin,
+        *lamps,
         Plate(f"body_{colour}", colour,
               (Item("body", print_pose(car), supports=supports(car)),), profile=FINE),
     ]

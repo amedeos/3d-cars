@@ -62,7 +62,8 @@ AUTO_SUPPORT = ("--support-material", "--support-material-auto",
 # and put towers inside the body as well. From the bed only: no scars elsewhere.
 SUPPORTS = ("--support-material", "--support-material-auto", "--support-material-style",
             "organic", "--support-material-buildplate-only")
-IRONING = ("--ironing", "--ironing-type", "topmost")
+# every top face: on a rim or a lamp, the black one between the raised parts shows too
+IRONING = ("--ironing", "--ironing-type", "top")
 SKIP_BRIDGES, SUPPORT_BRIDGES = "--dont-support-bridges", "--no-dont-support-bridges"
 # a plate that cannot be sliced is a problem of that plate, and the others go on (zlib.error
 # and EOFError come from a damaged 3MF, like BadZipFile)

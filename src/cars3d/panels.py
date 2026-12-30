@@ -25,7 +25,7 @@ from shapely.geometry.base import BaseGeometry
 
 from . import body
 from . import params as P
-from .car import Band, Car, Panel
+from .car import Band, Car, Lamp, Panel
 from .skin import skin, unroll
 from .surface import closed, inside
 
@@ -50,6 +50,8 @@ LONG = 6.0  # the longest of these edges (mm): the skin curves under them
 # panel is up to 3.5 mm higher in the middle, and the windscreen is hollow near its base
 BELOW, OVER, ENDS = 0.2, 0.3, 6.0
 THIN_SHARE = 0.05  # of a layer may be thinner than a line: its corners
+LIGHT_T = P.layers(2)  # the coloured layers of a lamp
+LIGHT_EDGE = 0.35  # the lights stay this far inside the edge of the glass (mm)
 CRUMB = 0.05  # smaller pieces of a layer are left out (mm2)
 GROOVE = (P.MIN_GAP, P.LAYER)  # width and depth of the lines in the outer face
 
@@ -66,6 +68,12 @@ def depth(panel: Panel | Band) -> float:
 def _shrink(panel: Panel | Band, h: float) -> float:
     """How much smaller the panel is all round, h under its outer face."""
     return h * np.tan(np.radians(panel.draft))
+
+
+def _prism(shape: Polygon, height: float) -> Part:
+    """A shape without holes, `height` tall, on z = 0."""
+    face = make_face(Polyline(*[(*p, 0) for p in shape.exterior.coords[:-1]], close=True))
+    return extrude(face, amount=height, dir=(0, 0, 1))
 
 
 def polygons(shape: BaseGeometry) -> list[Polygon]:
@@ -231,7 +239,7 @@ def used(car: Car) -> tuple[Panel | Band, ...]:
     return tuple(panel for panel in car.panels if fits(car, panel))
 
 
-def _band_tool(car: Car, band: Band) -> Solid:
+def _band_tool(car: Car, band: Band, table: np.ndarray | None = None) -> Solid:
     """A solid that crosses the skin along a strip: upright sections, joined to each other.
     In a section, both edges lean from the normal of the skin towards the middle of
     the strip, the upper one by the draft."""
@@ -239,7 +247,7 @@ def _band_tool(car: Car, band: Band) -> Solid:
     lift = getattr(surface, band.view)
     up, down = (np.tan(np.radians(d)) for d in (band.draft, LOWER_DRAFT))
     wires = []
-    for a, low, high in edges(car, band):
+    for a, low, high in edges(car, band) if table is None else table:
         points = np.array([lift(a, z) for z in np.linspace(low, high, 9)])
         first, last = points[0], points[-1]
         axis = np.array([first[0], 0, 0]) if band.view == "from_side" else np.array(
@@ -345,6 +353,45 @@ def _layers(car: Car, panel: Panel | Band) -> list[BaseGeometry]:
     return [smaller(rest) - top.buffer(at_top) for rest, at_top in layers]
 
 
+def _light(car: Car, lamp: Lamp, light: tuple[float, float, float, float]) -> np.ndarray:
+    """A light of a lamp as a strip of its own: the same table as edges()."""
+    s0, t0, s1, t1 = light
+    a, low, high = edges(car, lamp).T
+    at = np.linspace(a[0] + s0 * (a[-1] - a[0]), a[0] + s1 * (a[-1] - a[0]),
+                     max(3, round((s1 - s0) * (a[-1] - a[0]) / 1.5) + 1))
+    low, high = np.interp(at, a, low), np.interp(at, a, high)
+    return np.column_stack([at, low + t0 * (high - low), low + t1 * (high - low)])
+
+
+@cache
+def lit(car: Car, lamp: Lamp) -> BaseGeometry:
+    """The lights of a lamp, laid flat with it: at least a line wide and a line apart, and
+    inside the layer that carries them."""
+    to_flat, _ = flat(car, lamp)
+    shapes = []
+    for light in lamp.lit:
+        table = _light(car, lamp, light)
+        ring = Polygon([*table[:, [0, 1]], *table[::-1, [0, 2]]]).segmentize(STEP)
+        shape = Polygon(to_flat(_corners(ring)))
+        thin = P.LINE_W * 1.1 - 2 * shape.area / (shape.length / 2)
+        shapes.append(shape.buffer(max(0, thin / 2 + 0.05), join_style="mitre"))
+    whole = shapely.union_all(shapes) & _layers(car, lamp)[0].buffer(-LIGHT_EDGE)
+    whole = whole.buffer(P.MIN_GAP / 2).buffer(-P.MIN_GAP / 2)
+    return whole.buffer(-P.MIN_STROKE / 2).buffer(P.MIN_STROKE / 2)
+
+
+def light_change(panel: Lamp) -> tuple[float, str]:
+    """The colour change of a lamp's plate: before the first layer of its lights."""
+    return P.layer_top(thick(panel)), panel.colour
+
+
+@cache
+def lights_on_car(car: Car, lamp: Lamp) -> Part:
+    """The lights in their place, for the renders: they stand out of the lamp."""
+    out = Part() + [_band_tool(car, lamp, _light(car, lamp, light)) for light in lamp.lit]
+    return out - body.full(car)
+
+
 @cache
 def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
     """A pane as it prints: the outer face on top. `right`: the right one of a pair."""
@@ -354,10 +401,7 @@ def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
         # corners a hair apart would become edges that short, and open the mesh
         for piece in polygons(shapely.set_precision(step.simplify(FINE / 2), GRID)):
             if piece.area > CRUMB:
-                face = make_face(Polyline(*[(*p, 0) for p in piece.exterior.coords[:-1]],
-                                          close=True))
-                layers.append(Pos(0, 0, k * P.LAYER)
-                              * extrude(face, amount=P.LAYER, dir=(0, 0, 1)))
+                layers.append(Pos(0, 0, k * P.LAYER) * _prism(piece, P.LAYER))
     part = Part() + layers
     wide, deep = GROOVE
     for line in panel.lines:
@@ -365,6 +409,9 @@ def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
         path = LineString(to_flat(np.array(dense.coords))).buffer(wide / 2, cap_style="flat")
         cut = make_face(Polyline(*[(*p, 0) for p in path.exterior.coords[:-1]], close=True))
         part -= extrude(cut, amount=deep, dir=(0, 0, 1))
+    if isinstance(panel, Lamp):  # on the outer face, which is at z = 0 and looks down here
+        part += [Pos(0, 0, -LIGHT_T) * _prism(piece, LIGHT_T + 0.01)
+                 for piece in polygons(shapely.set_precision(lit(car, panel), GRID))]
     # Now the outer face is at z = 0. From outside, the left flank has the front of the car on
     # its right; seen from the inside, as here from above, on its left, as x runs.
     if right:
