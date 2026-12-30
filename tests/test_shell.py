@@ -40,7 +40,6 @@ def test_no_overhang_lies_in_the_zone_of_another():
 def test_only_the_zones_for_support_have_overhangs():
     part, zones = shell.print_pose(CAR), [s.zone for s in shell.supports(CAR)]
     vertices, triangles = part.tessellate(0.05, 0.1)
-    outside = 0.0
     for a, b, c in triangles:
         p, q, r = vertices[a], vertices[b], vertices[c]
         normal = (q - p).cross(r - p)
@@ -49,7 +48,5 @@ def test_only_the_zones_for_support_have_overhangs():
         middle = (p + q + r) / 3
         if middle.Z < 0.15:  # on the bed
             continue
-        if not any(z[0] <= middle.X <= z[3] and z[1] <= middle.Y <= z[4]
-                   and z[2] <= middle.Z <= z[5] for z in zones):
-            outside += normal.length / 2
-    assert outside < 0.3  # mm2: less than a square of one line and a half
+        assert any(z[0] <= middle.X <= z[3] and z[1] <= middle.Y <= z[4]
+                   and z[2] <= middle.Z <= z[5] for z in zones), middle

@@ -1,9 +1,10 @@
 import numpy as np
 import pytest
 from build123d import Plane, Rot
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 
 from cars3d import body, glass, shell
+from cars3d import params as P
 from cars3d.ioniq6 import IONIQ6 as CAR
 from cars3d.skin import skin, unroll
 from cars3d.surface import bicubic
@@ -63,16 +64,40 @@ def test_the_left_and_the_right_pane_are_not_swapped(right, turn):
     assert (standing.center().X - box.min.X) / box.size.X == pytest.approx(wanted, abs=0.01)
 
 
-def test_the_pockets_do_not_reach_the_inside():
-    cut = shell.make_body(CAR)
-    assert cut.is_valid and len(cut.solids()) == 1
-    for window in CAR.windows:
-        pocket = glass.pocket(CAR, window)
-        assert (cut & pocket).volume == pytest.approx(0, abs=1e-3)
-        if window.pair:
-            assert (cut & pocket.mirror(Plane.XZ)).volume == pytest.approx(0, abs=1e-3)
-    hollow = body.full(CAR).volume - cut.volume
-    assert hollow < body.full(CAR).volume * 0.6
+@WINDOWS
+def test_a_bent_pane_is_not_too_wide_for_its_pocket(window):
+    # measured along straight lines across the window, at the middle of the pane's thickness:
+    # that is the length that does not change when the pane bends
+    to_flat, _ = glass.flat(CAR, window)
+    middle, shape = glass.half_way(CAR, window), glass.outline(CAR, window)
+    x0, y0, x1, y1 = shape.bounds
+    checked = 0
+    for k in np.linspace(0.08, 0.92, 12):
+        x, y = x0 + k * (x1 - x0), y0 + k * (y1 - y0)
+        for line in (LineString([(x, y0 - 1), (x, y1 + 1)]), LineString([(x0 - 1, y), (x1 + 1, y)])):
+            across = line.intersection(shape)
+            if across.geom_type != "LineString" or across.length < 3:
+                continue
+            points = np.array(across.segmentize(0.4).coords)[1:-1]
+            pane, pocket = to_flat(points), np.array([middle(a, b) for a, b in points])
+            pane, pocket = (np.linalg.norm(np.diff(p, axis=0), axis=1).sum()
+                            for p in (pane, pocket))
+            assert pane - pocket < 2 * glass.CLEAR - 0.1
+            checked += 1
+    assert checked >= 15
+
+
+@WINDOWS
+def test_a_pocket_leaves_a_wall_to_the_empty_inside(window):
+    assert glass.pocket(CAR, window).distance_to(shell.void(CAR)) > 3 * P.LINE_W
+
+
+def test_the_body_with_its_pockets_is_one_valid_part():
+    part = shell.make_body(CAR)
+    assert part.is_valid and len(part.solids()) == 1
+    left = glass.pocket(CAR, SIDE)
+    assert (part & left).volume == pytest.approx(0, abs=1e-3)
+    assert (part & left.mirror(Plane.XZ)).volume == pytest.approx(0, abs=1e-3)
 
 
 def test_unroll_keeps_a_cylinder_and_reports_a_sphere():

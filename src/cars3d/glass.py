@@ -27,7 +27,7 @@ from .surface import closed, inside
 THICK = P.layers(3)  # 0.6 mm: it bends, and it is not transparent
 GLUE = 0.1  # under the pane
 DEPTH = THICK + GLUE  # of a pocket
-CLEAR = 0.12  # between the pane and the edge of its pocket, all round
+CLEAR = 0.15  # between the pane and the edge of its pocket, all round
 DRAFT = 25.0  # degrees between an edge and the normal of the surface
 CORNER = 0.6  # radius of the sharpest corner (mm)
 STEP = 0.8  # between the points of an outline that is laid flat (mm)
@@ -123,10 +123,21 @@ def pockets(car: Car) -> Part:
     return out
 
 
+def half_way(car: Car, window: Window):
+    """The function that puts a point of the view on the middle of the pane in its pocket."""
+    surface = skin(car)
+    lift = getattr(surface, window.view)
+    return lambda a, b: lift(a, b) - DEPTH / 2 * surface.normal(window.view, a, b)
+
+
 @cache
 def flat(car: Car, window: Window):
-    """The function that lays the window flat, and the strain that bending it back needs."""
-    return unroll(_even(outline(car, window)), getattr(skin(car), window.view), 3 * STEP)
+    """The function that lays the window flat, and the strain that bending it back needs.
+
+    A pane bends about the middle of its thickness: its outer face stretches, its inner face
+    shrinks. So the surface to unroll is the one half-way down the pocket. Unrolled from the
+    skin, the windscreen, which turns by up to 84 degrees, was 0.4 mm too wide."""
+    return unroll(_even(outline(car, window)), half_way(car, window), 3 * STEP)
 
 
 @cache
