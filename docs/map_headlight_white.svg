@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 109.0 25.0" width="436" font-family="sans-serif">
+<title>headlight_white</title>
+<rect width="109.0" height="25.0" fill="#f4f3f6"/>
+<path d="M6.00 12.85 L6.29 10.75 L9.25 10.17 L10.77 10.00 L11.48 10.00 L12.34 10.08 L13.97 10.38 L14.82 10.76 L16.15 11.74 L17.47 13.04 L16.79 14.93 L15.90 14.56 L14.76 14.46 L12.81 14.54 L10.42 14.24 L9.82 14.12 L6.62 12.94 L6.00 12.85Z" fill="#ece8dc" stroke="#777" stroke-width="0.2" fill-rule="evenodd"/>
+<text x="11.7" y="9.0" font-size="4.0" fill="#b00020" text-anchor="middle" font-weight="bold">1</text>
+<text x="40.9" y="10.5" font-size="4.0" fill="#222"><tspan fill="#b00020" font-weight="bold">1</tspan>  headlight light right</text>
+<path d="M23.45 13.04 L24.77 11.74 L26.10 10.76 L26.95 10.38 L28.59 10.08 L29.44 10.00 L30.15 10.00 L31.67 10.17 L34.63 10.75 L34.93 12.84 L34.30 12.94 L31.10 14.12 L30.50 14.24 L28.11 14.54 L26.16 14.46 L25.03 14.56 L24.13 14.93 L23.45 13.04Z" fill="#ece8dc" stroke="#777" stroke-width="0.2" fill-rule="evenodd"/>
+<text x="29.2" y="9.0" font-size="4.0" fill="#b00020" text-anchor="middle" font-weight="bold">2</text>
+<text x="40.9" y="17.0" font-size="4.0" fill="#222"><tspan fill="#b00020" font-weight="bold">2</tspan>  headlight light left</text>
+</svg>

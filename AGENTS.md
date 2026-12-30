@@ -64,6 +64,8 @@ uv run cars3d render [--scale N]    # PNG previews
 ```
 
 - The output goes to `out/<car>_<scale>/`: `stl/`, `3mf/` (the plates and `plan.json`) and `render/`.
+- The pictures of the README are copies in `docs/`: `car_front.png`, `car_rear.png` (made as `car_tail.png`), and the maps of the four plates that hold left and right parts. After a change that shows, run `cars3d render` and copy them again.
+- When a print time or a weight changes, correct the table of the plates in the README too.
 - PrusaSlicer has no data directory on a headless machine ("Configuration wasn't found"). Make a folder with `vendor/PrusaResearch.ini` (copied from `/usr/share/PrusaSlicer/profiles/`) and a `PrusaSlicer.ini` with `[presets]` (`filament`, `print` and `printer`: the three profile names above) and `[vendor:PrusaResearch]` / `model:MK4IS = 0.4`, then run `PRUSA_SLICER="prusa-slicer --datadir <folder>" uv run cars3d slice`.
 - GitHub runs `ruff` and `pytest` on every pull request (`.github/workflows/checks.yml`). It has no PrusaSlicer: run `cars3d slice` yourself before every merge, and write the result in the pull request.
 
@@ -92,6 +94,7 @@ uv run cars3d render [--scale N]    # PNG previews
 | `export.py` | Checks, STL files, 3MF plates with the M600s, `plan.json` |
 | `slicer.py` | PrusaSlicer CLI: M600s, supports and bridges against `plan.json`; a plate that passes becomes a project |
 | `render.py` | numpy z-buffer renderer (no OpenGL, from 3d-linux) |
+| `maps.py` | A map of a plate as SVG: the outlines of the parts from above, with numbers and names. The README shows four of them, from `docs/` |
 | `__init__.py` | The `cars3d` command |
 | `tools/trace_views.py` | Compares the model's lines with Hyundai's drawings in `refs/` (its docstring says how to get them) |
 | `tests/` | pytest suite. Keep it green. `test_slicer.py` uses a fake PrusaSlicer |
