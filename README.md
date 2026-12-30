@@ -4,7 +4,11 @@ Parametric scale models of real cars, printed as separate parts in their real co
 
 The first car is a **Hyundai Ioniq 6, model year 2023, in Nocturne Gray Metallic, at 1:24** (202 mm long).
 
-**Status: work in progress.** The body, the windows, the spoilers, the black trim, the wheels, the lamps, the door mirrors, the gaps round the doors and the aerial are there. The last checks come next, and they may still change the body. Do not print it yet.
+![The model from the front](docs/car_front.png)
+
+![The model from the rear](docs/car_rear.png)
+
+**Status:** the model is complete and every plate passes the checks in PrusaSlicer, but **nobody has printed it yet**. Print the fit gauge first, and then one plate at a time, in the order of the table. The front, the rear and the lids come from three-quarter photos, and will be compared with the real car at the beginning of 2027.
 
 ## Requirements and commands
 
@@ -15,10 +19,37 @@ uv sync
 uv run cars3d list      # the plates, their filaments and what to buy
 uv run cars3d export    # STL files and 3MF plates in out/ioniq6_24
 uv run cars3d slice     # optional: checks the plates and turns them into PrusaSlicer projects
-uv run cars3d render    # PNG previews
+uv run cars3d render    # PNG previews, and a map of every plate with the names of its parts
 ```
 
 Open the plates in `out/ioniq6_24/3mf/` after `slice`, with a double click or **File > Open project**. **File > Import** drops the colour changes.
+
+## The plates, in the order to print them
+
+All in **Prusament PETG**, on the textured sheet. Times and weights are estimates of PrusaSlicer 2.9.8 for the Prusa MK4 Input Shaper: 13 hours and 180 g together.
+
+| | Plate | Filament | Time | Weight | What it holds |
+|---|---|---|---|---|---|
+| 1 | `fit_gauge_black` | black | 20 min | 5 g | the gauge for the two clearances |
+| 2 | `running_gear_black` | black | 1 h 32 min | 37 g | the chassis, two axles, four tyres |
+| 3 | `rims_black_grey` | black, then grey | 47 min | 9 g | four rims |
+| 4 | `glass_and_wing_black` | black | 1 h 24 min | 5 g | the windows, the wing, the arms and the glasses of the mirrors |
+| 5 | `trim_black` | black | 32 min | 1.5 g | the trim, the glass of the headlights, the aerial |
+| 6 | `headlight_white` | white | 2 min | 0.1 g | the white pieces of the headlights |
+| 7 | `tail_light_black_red` | black, red, black | 2 min | 0.3 g | the light bar across the tail |
+| 8 | `mirrors_anthracite` | Anthracite Grey | 8 min | 0.5 g | the housings of the mirrors |
+| 9 | `body_anthracite` | Anthracite Grey | 8 h 32 min | 120 g | the body |
+
+- **Ironing:** on plates 3 to 6 the nozzle passes over the top faces once more, to make them smooth. Clean the nozzle before you start: when PETG is ironed, some of it can stick there.
+- **Supports:** only the body has them, about 4 g, in the wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only.
+- **Layers:** the body and the mirrors use the finer **0.10mm FAST DETAIL** profile, because the hood and the roof are nearly flat, and at 0.20 mm every layer shows there as a step.
+- **The colour of the body:** no Prusament PETG is a metallic dark grey. Anthracite Grey is the closest to Nocturne Gray Metallic.
+
+Many of the small parts look alike. Take them off the sheet one by one, with these maps beside you. **Left and right are those of the driver.**
+
+![Map of the plate with the windows](docs/map_glass_and_wing_black.svg)
+
+![Map of the plate with the trim](docs/map_trim_black.svg)
 
 ## Print this first: the fit gauge
 
@@ -29,61 +60,55 @@ Open the plates in `out/ioniq6_24/3mf/` after `slice`, with a double click or **
 
 Write the two values into `HUB_CLR` in `src/cars3d/wheels.py` and `BEARING_CLR` in `src/cars3d/chassis.py`. The model uses 0.10 and 0.20 mm.
 
-## The wheels and the chassis
+## Assembly
 
-`running_gear_black` holds the chassis, two axles and four tyres (1 h 32 min, 37 g). `rims_black_grey` holds the four rims: black, with one change to grey for the spokes (47 min, 9 g).
+You need a superglue gel, tweezers and some masking tape. Three rules:
+
+- **Try every part dry before you glue it.** Nothing needs force or heat. If a part does not go in, look for a rest of support or a thread of plastic first.
+- **Use little glue,** on the floor of the pocket and not on the part. Superglue can leave a white haze on black parts.
+- **The smooth face looks outwards.** The rough one, from the textured sheet, is the one with the glue.
+
+### 1. The body
+
+Let it cool down, and break the branches of the supports off by hand from outside. Pliers help in the arches.
+
+### 2. The windows and the wing
+
+1. Bend each window into its pocket, press it in from the middle to the edges, and hold it for a minute. On the side windows, the slot for the mirror is in front, and the thin tip points to the rear. The small bevel on the edges faces the car.
+2. Glue the wing onto the step behind the rear window, with its straighter long edge towards the window. It reaches over the step on every side, most of all at the rear.
+
+### 3. The trim
+
+1. Slide the **sensor bar** into the nose from the front. It has its shape already.
+2. Glue in the **grille**, the two **side vents** and the two **sills**.
+3. Bend the **front lip** and the **rear cladding** round the corners: glue the middle first, let it hold, and then work towards the ends. Masking tape holds the ends until the glue is dry.
+
+All of them stand out of the body by 0.2 mm, like the trim of the real car.
+
+### 4. The lamps
+
+1. Slide the **light bar** into the tail from behind. It has its shape already, and must go in without force. Then take it out, put a thin line of glue on the floor of the pocket, and push it in again.
+2. Glue a **white piece** into the deep part of the pocket of each headlight.
+3. Glue the **black glass** of the headlight over it. The long, thin tip points to the rear, along the fender. The white shows through the eight small windows.
+
+### 5. The door mirrors
+
+1. Push the longer tongue (5 mm) of an **arm** through the slot of the side window into the hole behind it, until the shoulders of the arm lie against the window. Seen from above, the arm steps towards the front of the car on its way out: if it steps to the rear, turn it over. The arms are the same for both sides.
+2. Push the **housing** onto the short tongue. Its flat side looks to the rear.
+3. Glue the small black **glass** onto that side.
+
+A drop of glue in each hole is enough.
+
+### 6. The wheels and the chassis
 
 1. Glue each rim into a tyre from behind, until its flange stops.
 2. Push the axles through the bearings of the chassis.
-3. Push a wheel onto each end, as far as it goes. They sit tight; use a drop of glue if they come off.
-4. Put the body over the chassis. The keys beside the front axle find their slots. Try it dry, and glue it only at the very end.
+3. Push a wheel onto each end, as far as it goes. The wheels sit tight; use a drop of glue if they come off.
+4. Put the body over the chassis. The keys beside the front axle find their slots. Try it dry, turn the wheels, and glue it at the very end.
 
-## The body
+### 7. The aerial
 
-`body_anthracite` is one hollow part in **Prusament PETG Anthracite Grey**, 202 x 78 x 54 mm. No Prusament PETG is a metallic dark grey: this is the closest to Nocturne Gray Metallic. It prints standing on its sills, in about 8 hours with 120 g (PrusaSlicer 2.9.8 estimate). It uses the finer **0.10mm FAST DETAIL** profile: the hood and the roof are nearly flat, and at 0.20 mm every layer shows there as a step.
-
-It is the only part with **supports**: about 4 g, in the four wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only. Let the part cool down, then break the branches off by hand from outside; pliers help in the arches.
-
-## The windows and the wing
-
-`glass_and_wing_black` holds five thin plates in black **Prusament PETG**: the windscreen, the rear window, the two side windows with their pillars, and the wing behind the rear window. It takes 1 h 20 min and 5 g.
-
-The plates print flat, 0.6 mm thick (the wing 0.8 mm), with the outer face on top. The nozzle passes over that face once more (**ironing**) to make it smooth and even; without it the plate takes 12 minutes, but the lines of the last layer show. Clean the nozzle before you start: when PETG is ironed, some of it can stick there. The side on the bed gets the glue, so the textured sheet is right for it.
-
-Each pane bends into its pocket in the body. Try it dry first, with the smooth, wider face outwards. Then put a thin line of glue on the floor of the pocket, press the pane in from the middle to the edges, and hold it for a minute. In the names of the parts, left and right are those of the driver. The two side panes are not the same: the thin tip points to the rear, and the small bevel on the edges faces the car.
-
-The wing goes on the step behind the rear window, with its straighter long edge towards the window. It reaches over the step on every side, most of all at the rear.
-
-## The black trim
-
-`trim_black` holds the black trim in **Prusament PETG**. Seven strips are only 0.4 mm thick: two sills, the grille, two side vents, the front lip and the cladding of the rear bumper. The eighth part, the sensor bar across the nose, prints standing, already curved. The black glass of the two headlights is on this plate too (see below). It takes 32 minutes and 1 g.
-
-The thin strips print flat, with the smooth face on top, and go into their pockets like the windows, but stand out by 0.2 mm, like the trim of the real car. The front lip and the rear cladding bend round the corners of the car: glue the middle first, let it hold, and then work towards the ends. Strips of masking tape hold the ends until the glue is dry. The sensor bar needs no bending: slide it in from the front, dry first, and then glue it.
-
-## The lamps
-
-**The light bar across the tail** (`tail_light_black_red`) prints standing on its lower edge, already curved like the tail: nothing to bend. The plate changes colour twice, black, red and black again, and takes 2 minutes. Slide the bar in from behind, dry first. It must go in without force and stand out by 0.2 mm. Then put a thin line of glue on the floor of the pocket and push it in again.
-
-**Each headlight** is two flat pieces:
-
-1. A small white piece from `headlight_white`, a plate of 2 minutes. Glue it into the deep part of the pocket, the smooth face outwards.
-2. The black glass with eight small windows, from `trim_black`. Glue it over the white piece, which then shows through the windows.
-
-The two sides are not the same. On the glass, the long, thin tip points to the rear, along the fender. Try each piece dry first: they are thin, and bend by hand.
-
-## The door mirrors
-
-Each mirror has three parts that plug together:
-
-1. **The arm,** a small flat part from `glass_and_wing_black`, the same for both sides (turn it over for the other one). Glue the side window into its pocket first. Then push the longer tongue (5 mm) through the slot of the window into the hole behind it, until the shoulders of the arm lie against the window. Seen from above, the arm steps towards the front of the car on its way out: if it steps to the rear, turn it over.
-2. **The housing** from `mirrors_anthracite`. Push it onto the short tongue. The flat side looks to the rear.
-3. **The glass,** a small black plate from `glass_and_wing_black`. Glue it onto the flat side of the housing, the smooth face outwards.
-
-Try all of it dry first. A drop of glue in each hole is enough.
-
-## The aerial
-
-The small black fin from `trim_black` stands in the shallow pocket at the rear of the roof, the high end to the rear. Glue it last, because it is easy to knock off.
+Glue the small black **fin** into the shallow pocket at the rear of the roof, the high end to the rear. It comes last, because it is easy to knock off.
 
 ## License and trademarks
 

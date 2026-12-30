@@ -286,9 +286,10 @@ def car_items(car: Car) -> list:
 
 
 def images(car: Car, out: Path = OUT):
-    """Every image of a car, each path as soon as it is written: the car from VIEWS, and
-    every plate."""
+    """Every image of a car, each path as soon as it is written: the car from VIEWS, every
+    plate, and a map of it with the names of its parts."""
     from .kit import plates
+    from .maps import plate_map
     from .plate import placed
 
     folder = out / car.folder / "render"
@@ -302,4 +303,7 @@ def images(car: Car, out: Path = OUT):
     for plate in plates(car):
         path = folder / f"plate_{plate.name}.png"
         render([(item.part, plate.filament) for item in placed(plate)], path, elev=40)
+        yield path
+        path = folder / f"map_{plate.name}.svg"
+        path.write_text(plate_map(plate), encoding="utf-8")
         yield path
