@@ -140,7 +140,7 @@ uv run cars3d render [--scale N]    # PNG previews
 ## How the lamps are built
 
 - **A lamp is a strip with lights on it** (`Lamp`): two black layers like the trim, then layers of white (four: it has to cover black) or red (two: it has to bend) after one M600. `lit` gives the lights as rectangles in shares of the strip's length and height.
-- **A light doubles the thickness, and with it the strain of a bend.** The headlights have no light on the corner of the fender. The tail light crosses two corners with a radius of about 5 mm: its faces stretch by 8 %, so the README tells the owner to warm it first. That is the only part that needs it.
+- **A light doubles the thickness, and with it the strain of a bend.** No light of a headlight crosses the sharpest part of the fender's corner, but the dashes beside it still stretch by 5 to 6 %. The tail light crosses two corners with a radius of about 5 mm: 8 %. So the README tells the owner to warm the lamps first. The trim stays under 4 % and bends cold.
 - **On a small model, a light that would touch another one is left out** (`lights()`), and `cars3d list` says how many are left. The renders show the lights that are printed, not those that are drawn.
 - **At 1:24 a pixel is smaller than a line.** So a group of daytime running lights is one dash, and the red pixels are one line. No "IONIQ 6" letters over it: their strokes would be 0.2 mm.
 - **In the views around the car, a ray meets a straight line between two points of the outline.** An earlier version interpolated angles and distances: under the edge of the tail, where the outline gets wide at once, it was 0.8 mm off, and the tail light came out wavy. The test measures 60 points of every strip against the surface.

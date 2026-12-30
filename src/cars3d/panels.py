@@ -299,8 +299,6 @@ def half_way(car: Car, panel: Panel | Band):
     surface = skin(car)
     lift = getattr(surface, panel.view)
     below = depth(panel) - (GLUE + thick(panel)) / 2  # of the skin
-    if isinstance(panel, Lamp) and not panel.pair:  # its light goes round the corners with it
-        below -= light_height(panel) / 2
     return lambda a, b: lift(a, b) - below * surface.normal(panel.view, a, b)
 
 
@@ -385,11 +383,19 @@ def lights(car: Car, lamp: Lamp) -> list[tuple[np.ndarray, Polygon]]:
     kept: list[tuple[np.ndarray, Polygon]] = []
     for light in lamp.lit:
         table = _light(car, lamp, light)
+        # shorter, where the glass gets too narrow for it: the longest run that fits
+        across = [LineString(to_flat(np.array([[a, low], [a, high]]))) for a, low, high in table]
+        fits_here = [(line & room).length > 0.75 * line.length for line in across]
+        runs = np.split(np.arange(len(table)), np.nonzero(~np.array(fits_here))[0])
+        run = max(([k for k in r if fits_here[k]] for r in runs), key=len)
+        if len(run) < max(3, len(table) / 3):
+            continue
+        table = table[run]
         ring = Polygon([*table[:, [0, 1]], *table[::-1, [0, 2]]]).segmentize(STEP)
         shape = Polygon(to_flat(_corners(ring)))
         inside = shape & room
         printed = inside.buffer(-P.MIN_STROKE / 2).buffer(P.MIN_STROKE / 2)
-        if (len(polygons(printed)) == 1 and printed.area > 0.8 * shape.area
+        if (len(polygons(printed)) == 1 and printed.area > 0.7 * shape.area
                 and printed.length / 2 > 2 * P.LINE_W
                 and all(printed.distance(other) > P.MIN_GAP for _, other in kept)):
             kept.append((table, polygons(printed)[0]))

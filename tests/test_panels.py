@@ -53,8 +53,8 @@ def test_a_lamp_can_be_bent_with_its_lights(lamp):
     whole = panels.thick(lamp) + panels.light_height(lamp)
     for table, _ in panels.lights(CAR, lamp):
         strain = whole / 2 / smallest_radius(lamp, table)
-        # the tail light goes round the corners of the tail: the README says to warm it first
-        assert strain < (0.09 if lamp.name == "tail_light" else 0.075)
+        # above 0.04, as for the trim, a part must be warm: the README says so for the lamps
+        assert strain < (0.09 if lamp.name == "tail_light" else 0.065)
 
 
 @pytest.mark.parametrize("window", CAR.windows, ids=[w.name for w in CAR.windows])
@@ -286,8 +286,23 @@ def test_unroll_keeps_a_cylinder_and_reports_a_sphere():
     assert strain > 0.01
 
 
+def test_a_bent_lamp_is_not_too_long_for_its_pocket():
+    # with its light, a strip bends a little further out than in the middle of its glass: there
+    # the pocket is longer. The flat strip may be shorter than that, but not longer
+    tail = next(lamp for lamp in CAR.lamps if lamp.name == "tail_light")
+    a, low, high = panels.edges(CAR, tail).T
+    path = np.column_stack([a, (low + high) / 2])
+    to_flat, _ = panels.flat(CAR, tail)
+    flat = np.linalg.norm(np.diff(to_flat(path), axis=0), axis=1).sum()
+    surface = skin(CAR)
+    glass = np.array([surface.around_rear(*p) - (panels.depth(tail) - (
+        panels.GLUE + panels.thick(tail)) / 2) * surface.normal("around_rear", *p) for p in path])
+    pocket = np.linalg.norm(np.diff(glass, axis=0), axis=1).sum()
+    assert -0.3 < flat - pocket < 0.05
+
+
 @pytest.mark.parametrize("scale, headlight, tail_light", [
-    (18, 8, 1), (24, 8, 1), (32, 6, 1), (43, 3, 1), (64, 2, 0)])
+    (18, 8, 1), (24, 8, 1), (32, 6, 1), (43, 4, 1), (48, 3, 1), (64, 3, 0)])
 def test_the_lights_that_are_printed_can_be_printed(scale, headlight, tail_light):
     car = replace(CAR, scale=scale)
     for lamp, count in zip(car.lamps, (headlight, tail_light)):

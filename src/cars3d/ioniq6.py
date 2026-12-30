@@ -118,7 +118,8 @@ TRIM = (
 # The lamps. Their outlines come from the side view, the lights in them from the photos: two
 # projectors over two rows of pixels in front, one red line across the whole tail behind. At
 # 1:24 a pixel is smaller than a line of the nozzle, so a group of them is one dash. The fender has
-# a corner at half the length of a headlight, with a radius of 4 to 7 mm: no light crosses it.
+# a corner at half the length of a headlight, with a radius of 4 to 7 mm: no light crosses the
+# sharpest part of it.
 # White needs 0.8 mm to cover black. Red stays at 0.4 mm: it has to bend round the corners of
 # the tail, and an unlit lamp is dark red. The upper
 # edge of a headlight is about 10 mm (real) too low: higher up, the fender bends in two
@@ -129,8 +130,8 @@ LAMPS = (
          upper=((150, 692), (200, 730), (250, 770), (300, 794), (400, 815), (560, 826)),
          pair=True, draft=35, colour="white", light_layers=4,
          lit=((0.33, 0.58, 0.42, 0.78), (0.62, 0.58, 0.70, 0.80),
-              (0.13, 0.10, 0.29, 0.20), (0.325, 0.10, 0.475, 0.20), (0.59, 0.10, 0.69, 0.20),
-              (0.16, 0.31, 0.29, 0.41), (0.325, 0.31, 0.475, 0.41), (0.59, 0.31, 0.71, 0.41))),
+              (0.13, 0.14, 0.29, 0.24), (0.325, 0.14, 0.475, 0.24), (0.59, 0.14, 0.69, 0.24),
+              (0.16, 0.36, 0.29, 0.46), (0.325, 0.36, 0.475, 0.46), (0.59, 0.36, 0.71, 0.46))),
     Lamp("tail_light", "around_rear",
          lower=((4855, 779), (4720, 778), (4650, 770), (4500, 752), (4350, 738), (4300, 734)),
          upper=((4855, 843), (4700, 845), (4650, 842), (4500, 810), (4350, 770), (4300, 758)),
