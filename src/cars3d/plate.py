@@ -12,6 +12,23 @@ FINE = "0.10mm FAST DETAIL @MK4IS 0.4"  # only for plates without colour changes
 # layer height (mm) of each print profile; the first layer is 0.2 mm in both
 PROFILES = {STRUCTURAL: P.LAYER, FINE: 0.1}
 
+Box = tuple[float, float, float, float, float, float]  # x0, y0, z0, x1, y1, z1
+
+
+@dataclass(frozen=True)
+class Support:
+    """An overhang that prints on support, with two boxes in the frame of the part."""
+
+    name: str
+    zone: Box  # support may be here, its foot on the bed included
+    reach: Box  # support must get here: just under the overhang, and in no other zone's way
+
+    def moved(self, dx: float, dy: float) -> "Support":
+        def move(box: Box) -> Box:
+            x0, y0, z0, x1, y1, z1 = box
+            return x0 + dx, y0 + dy, z0, x1 + dx, y1 + dy, z1
+        return Support(self.name, move(self.zone), move(self.reach))
+
 
 @dataclass(frozen=True)
 class Item:
@@ -20,12 +37,17 @@ class Item:
     `bridges` lists the print_z of its ceilings that must print as bridges. List every one:
     `slice` refuses any bridge over air in a part that lists none, but in a part that lists
     some it cannot tell a forgotten one from the others.
+
+    `supports` lists the overhangs that need support. Leave it empty: only the owner allows an
+    exception. Then PrusaSlicer builds supports on this plate, and `slice` wants them to reach
+    every overhang of the list, and no need for support anywhere else.
     """
 
     name: str
     part: Part
     copies: int = 1
     bridges: tuple[float, ...] = ()
+    supports: tuple[Support, ...] = ()
 
     def __post_init__(self) -> None:
         if self.copies < 1:
@@ -77,14 +99,23 @@ class Plate:
         return sorted({z for item in self.items for z in item.bridges})
 
 
-def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[tuple[str, Part]]:
-    """(object name, part on the bed) for every copy: rows of parts, the deepest first,
-    centred on the bed. Raises ValueError if they do not fit."""
+@dataclass(frozen=True)
+class Placed:
+    """One object on the bed."""
+
+    name: str
+    part: Part
+    supports: tuple[Support, ...]  # on the bed too
+
+
+def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[Placed]:
+    """Every copy on the bed: rows of parts, the deepest first, centred on the bed. Raises
+    ValueError if they do not fit."""
     copies = []
     for item in plate.items:
         size = item.part.bounding_box().size
         for name in item.labels():
-            copies.append((name, item.part, size.X, size.Y))
+            copies.append((name, item, size.X, size.Y))
     copies.sort(key=lambda c: -c[3])  # stable: copies of one part stay together
     rows: list[list] = []
     for c in copies:
@@ -101,9 +132,11 @@ def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[tuple[str, Part]]:
     out, y = [], (P.BED[1] + total) / 2  # the first row at the back
     for row, width, depth in zip(rows, widths, depths):
         x = (P.BED[0] - width) / 2
-        for name, part, w, d in row:
-            bb = part.bounding_box()
-            out.append((name, Pos(x - bb.min.X, y - (depth + d) / 2 - bb.min.Y, 0) * part))
+        for name, item, w, d in row:
+            bb = item.part.bounding_box()
+            dx, dy = x - bb.min.X, y - (depth + d) / 2 - bb.min.Y
+            out.append(Placed(name, Pos(dx, dy, 0) * item.part,
+                              tuple(s.moved(dx, dy) for s in item.supports)))
             x += w + gap
         y -= depth + gap
     return out

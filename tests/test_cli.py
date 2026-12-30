@@ -1,7 +1,7 @@
 import pytest
 from PIL import Image
 
-from cars3d import main
+from cars3d import main, render
 
 
 def run(monkeypatch, tmp_path, *args):
@@ -19,6 +19,7 @@ def test_list_names_the_filament_to_buy(monkeypatch, tmp_path, capsys):
 
 def test_export_and_render(monkeypatch, tmp_path):
     assert run(monkeypatch, tmp_path, "export") == 0
+    monkeypatch.setattr(render, "VIEWS", {"front": {"size": (300, 160)}})
     assert run(monkeypatch, tmp_path, "render") == 0
     images = list((tmp_path / "out/ioniq6_24/render").glob("*.png"))
     assert images

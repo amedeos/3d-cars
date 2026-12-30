@@ -27,6 +27,8 @@ class Car:
     clearance: float  # ground clearance
     tyre: tuple[float, float, float]  # width (mm), aspect (%), rim diameter (inches)
     body_colour: str  # a filament
+    lines: tuple[tuple[float, ...], ...]  # the shape: one row per station (body.py)
+    arches: tuple[tuple[float, float, float], ...]  # x, z, radius of each wheel arch
     scale: float = 24.0  # 24 means 1:24
 
     def __post_init__(self) -> None:

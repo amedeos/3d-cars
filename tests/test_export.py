@@ -24,8 +24,11 @@ def small_kit(monkeypatch):
     return use
 
 
-@pytest.mark.parametrize("name, item", [(i.name, i) for p in kit.plates(IONIQ6) for i in p.items])
-def test_every_part_of_the_kit_is_printable(name, item):
+KIT = [item for plate in kit.plates(IONIQ6) for item in plate.items]
+
+
+@pytest.mark.parametrize("item", KIT, ids=[item.name for item in KIT])
+def test_every_part_of_the_kit_is_printable(item):
     assert export.check(item.part) == []
     assert export.mesh_problems(item.part) == []
 
@@ -43,7 +46,7 @@ def test_export_writes_parts_plates_and_plan(tmp_path, small_kit):
     assert sorted(p.name for p in (folder / "stl").iterdir()) == ["brick.stl", "cube.stl"]
     assert json.loads((folder / "3mf/plan.json").read_text(encoding="utf-8"))["one"] == {
         "start": "black", "changes": [[1.0, "red"]],
-        "bridges": {"cube 1": [2.0], "cube 2": [2.0]},
+        "bridges": {"cube 1": [2.0], "cube 2": [2.0]}, "supports": [],
         "profile": "0.20mm STRUCTURAL @MK4IS 0.4", "problems": []}
     assert stored_colour_changes(folder / "3mf/one.3mf") == [(1.0, FILAMENTS["red"].upper())]
     assert stored_colour_changes(folder / "3mf/two.3mf") == []
