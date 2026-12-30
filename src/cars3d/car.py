@@ -26,6 +26,27 @@ class Window:
 
 
 @dataclass(frozen=True)
+class Lip:
+    """A ducktail: a lip at the end of the deck, in the colour of the body (real mm)."""
+
+    # y, x, z of the trailing edge, from the centre line to where it is inside the body
+    edge: tuple[tuple[float, float, float], ...]
+    length: float  # from where it leaves the deck to the edge
+    thickness: float  # of the edge
+
+
+@dataclass(frozen=True)
+class Wing:
+    """A wing behind the rear window, in black (real mm). Its upper face is straight along
+    the car, from `front` to `rear`, and curved across it."""
+
+    outline: tuple[tuple[float, float], ...]  # the left half in the top view: x, y
+    front: tuple[float, float]  # x, z of the upper face on the centre line
+    rear: tuple[float, float]
+    crown: tuple[float, float]  # y, and how much lower the face is there
+
+
+@dataclass(frozen=True)
 class Car:
     """The real dimensions (mm) of a car and the scale of the model."""
 
@@ -45,6 +66,8 @@ class Car:
     lines: tuple[tuple[float, ...], ...]  # the shape: one row per station (body.py)
     arches: tuple[tuple[float, float, float], ...]  # x, z, radius of each wheel arch
     windows: tuple[Window, ...] = ()
+    lip: Lip | None = None
+    wing: Wing | None = None
     scale: float = 24.0  # 24 means 1:24
 
     def __post_init__(self) -> None:

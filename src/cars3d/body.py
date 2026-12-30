@@ -94,8 +94,13 @@ def arches(car: Car) -> Part:
 
 @cache
 def full(car: Car) -> Solid:
-    """The body without wheel arches, solid, in the frame of the car."""
-    return (closed(grid(car)) - underneath(car)).solid()
+    """The body without wheel arches, solid, in the frame of the car: the smooth surface, the
+    ducktail and the seat of the wing."""
+    from .spoiler import make_lip, make_seat  # they need the surface of this module
+
+    part = Part() + closed(grid(car)) - underneath(car)
+    added = [make(car) for make, wanted in ((make_lip, car.lip), (make_seat, car.wing)) if wanted]
+    return (part + added).solid() if added else part.solid()
 
 
 @cache

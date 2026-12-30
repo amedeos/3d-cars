@@ -12,7 +12,7 @@ compares the model with the drawings. No drawing shows the front or the rear, so
 near both ends, and everything between two lines, come from Hyundai's three-quarter photos.
 """
 
-from .car import Car, Window
+from .car import Car, Lip, Window, Wing
 
 # One row per station, real mm: x, then the lines of the left side from the roof to the sill:
 # z on the centre line; y, z of the edge of the roof or the windscreen; of the top of the side
@@ -91,6 +91,18 @@ WINDOWS = (
         (4262, 280), (4280, 120), (4285, 0))),
 )
 
+# The two spoilers. Plan and heights come from the same drawings; how they curve across the
+# car comes from the photos, so that is less exact.
+DUCKTAIL = Lip(
+    edge=((0, 4765, 930), (200, 4761, 930), (350, 4750, 929), (450, 4736, 925),
+          (520, 4716, 913), (570, 4691, 893), (610, 4660, 866), (640, 4632, 842)),
+    length=130, thickness=20)
+WING = Wing(
+    outline=((4296, 0), (4292, 120), (4275, 285), (4250, 440), (4262, 520), (4310, 566),
+             (4370, 578), (4430, 562), (4500, 515), (4535, 450), (4560, 350), (4575, 250),
+             (4586, 130), (4590, 0)),
+    front=(4285, 1150), rear=(4590, 1112), crown=(560, 24))
+
 IONIQ6 = Car(
     name="ioniq6",
     title="Hyundai Ioniq 6 (2023), Nocturne Gray Metallic",
@@ -107,5 +119,7 @@ IONIQ6 = Car(
     body_colour="anthracite",
     lines=LINES,
     windows=WINDOWS,
+    lip=DUCKTAIL,
+    wing=WING,
     arches=((850, 355, 415), (3800, 340, 415)),
 )

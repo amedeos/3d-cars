@@ -249,6 +249,7 @@ def gif(frames_items, path, duration=80, per_frame=None, bounce=True, **kw):
 VIEWS = {
     "front": {"elev": 9, "azim": 218, "size": (1200, 640), "distance": 320},
     "rear": {"elev": 11, "azim": -42, "size": (1200, 640), "distance": 320},
+    "tail": {"elev": 14, "azim": -38, "size": (1200, 640), "distance": 260},
     "side": {"elev": 0, "azim": 270, "size": (1400, 520), "distance": 4000},
 }
 
@@ -259,6 +260,7 @@ def car_items(car: Car) -> list:
 
     from .glass import fitted
     from .shell import make_body
+    from .spoiler import fitted as fitted_wing
 
     r, width = car.mm(car.tyre_diameter / 2), car.mm(car.tyre[0])
     wheels = [(Pos(car.mm(x), side * car.mm(track) / 2, r) * Rot(90, 0, 0) * Cylinder(r, width),
@@ -269,6 +271,8 @@ def car_items(car: Car) -> list:
         glass.append((fitted(car, window), "black"))
         if window.pair:
             glass.append((fitted(car, window).mirror(Plane.XZ), "black"))
+    if car.wing:
+        glass.append((fitted_wing(car), "black"))
     return [(make_body(car), car.body_colour), *glass, *wheels]
 
 
