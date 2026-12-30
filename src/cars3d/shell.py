@@ -26,7 +26,7 @@ from build123d import (
     make_face,
 )
 
-from . import bar, body, mirror
+from . import bar, body, fin, mirror, seams
 from . import params as P
 from .car import Car
 from .panels import pockets
@@ -123,7 +123,9 @@ def make_body(car: Car) -> Part:
     part = part - pockets(car) - bar.pockets(car)
     if mirror.fits(car):
         part -= [mirror.hole(car), mirror.hole(car).mirror(Plane.XZ)]
-    return part
+    if fin.fits(car):
+        part -= fin.pocket(car)
+    return part - list(seams.grooves(car)) if car.seams else part
 
 
 def floor(car: Car) -> float:

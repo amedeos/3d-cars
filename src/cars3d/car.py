@@ -99,6 +99,32 @@ class Wing:
 
 
 @dataclass(frozen=True)
+class Seam:
+    """A narrow groove in the body: the gap round a door or a lid (real mm).
+
+    `view` says what the points are: x and z of the right side ("from_side"), x and y seen from
+    above ("from_top"), or y and z seen from behind ("from_rear"). A line that starts on the
+    centre line (y = 0) goes on across it.
+    """
+
+    name: str
+    view: str
+    points: tuple[tuple[float, float], ...]
+    side: str = "both"  # or "right": only there
+    smooth: bool = True  # else straight from point to point, with sharp corners
+
+
+@dataclass(frozen=True)
+class Fin:
+    """The aerial on the roof, on the centre line, in black (real mm)."""
+
+    front: float  # x of its two ends
+    rear: float
+    width: float
+    height: float  # over the roof
+
+
+@dataclass(frozen=True)
 class Mirror:
     """A door mirror on a flat arm (real mm). The right one; the left one is its mirror image."""
 
@@ -136,6 +162,8 @@ class Car:
     lip: Lip | None = None
     wing: Wing | None = None
     mirror: Mirror | None = None
+    seams: tuple[Seam, ...] = ()
+    fin: Fin | None = None
     scale: float = 24.0  # 24 means 1:24
 
     def __post_init__(self) -> None:

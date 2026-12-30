@@ -73,14 +73,16 @@ uv run cars3d render [--scale N]    # PNG previews
 |---|---|
 | `src/cars3d/params.py` | Printed millimetres that never scale: the layer grid (`LAYER`, `layers()`, `layer_top()`, `snap_up()`, `on_grid()`), line widths (`lines()`, `MIN_STROKE`, `MIN_GAP`), the bed, `OUT` |
 | `filaments.py` | The filaments (name → hex, not measured), `SHELF` (those the owner has), the PrusaSlicer material profile |
-| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Panel`, a window drawn as an outline; `Band`, a strip of trim between two edges; `Lamp`, a strip with windows; `Bar`, a strip that prints curved; `Mirror`, a door mirror; `Lip` and `Wing`, the spoilers |
-| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `LAMPS`, `BARS`, `DUCKTAIL`, `WING`, `MIRROR` |
+| `car.py` | `Car` (frozen dataclass): the real dimensions, the scale, `mm()` (real → printed), and the frame; `Panel`, a window drawn as an outline; `Band`, a strip of trim between two edges; `Lamp`, a strip with windows; `Bar`, a strip that prints curved; `Mirror`, a door mirror; `Seam`, a gap; `Fin`, the aerial; `Lip` and `Wing`, the spoilers |
+| `ioniq6.py` | The numbers of the Ioniq 6 and their sources; `LINES`, the shape: one row per station, seven lines of the body from the roof to the sill; `WINDOWS`, `TRIM`, `LAMPS`, `BARS`, `DUCKTAIL`, `WING`, `MIRROR`, `SEAMS`, `FIN` |
 | `body.py` | From `Car.lines` to a solid: smoothing splines along the car (`lines()`), sections (`section()`), the skin as points (`grid()`), `full()` (no wheel arches), `shape()` (with them) |
 | `surface.py` | One bicubic surface through a grid (`bicubic()`, the only function that uses the CAD kernel directly), the solid under it (`closed()`), the grid moved inwards for a shell (`inside()`) |
 | `skin.py` | Finds points of a view on the surface (`Skin.from_side()`, `from_top()`, and `around_front()` and `around_rear()` for strips that bend round the nose and the tail), and lays a piece of the surface flat (`unroll()`, which also returns the strain) |
 | `panels.py` | The thin black parts, windows and trim: `outline()`, `visible()` (where the body has a skin), the pocket in the body (`pocket()`, `pockets()`), the flat part as it prints (`pane()`), and the part in its place for the renders (`fitted()`); for a lamp, the windows (`lights()`) and the white piece (`backing()`) |
 | `bar.py` | The sensor bar and the light bar, which print standing and curved: the layers (`layers()`), the colours (`changes()`), the part (`make_bar()`), the pocket, and `on_car()` for the renders |
 | `spoiler.py` | The ducktail (`make_lip()`, joined to the body in `body.full()`), and the wing: a flat plate (`make_wing()`) on a seat of the body (`make_seat()`); `fitted()` for the renders |
+| `seams.py` | The gaps round the doors and the lids, the handles and the charging door: V grooves that follow the skin (`groove()`, `grooves()`) |
+| `fin.py` | The aerial: a fin that prints standing (`make_fin()`), its pocket in the roof (`pocket()`) |
 | `mirror.py` | The door mirrors: the housing, the arm with its two tongues, the glass, the hole in the body (`hole()`), the slot in the side window (`slot()`); `on_car()` for the renders |
 | `wheels.py` | Tyres, rims (`spokes()`, one fifth of the rim as numbers; black, then grey after one M600), axles; `on_car()` for the renders |
 | `chassis.py` | The floor with the bearings of the axles, the slots for the axles in the body (`tunnels()`), and the fit gauge |
@@ -178,6 +180,15 @@ uv run cars3d render [--scale N]    # PNG previews
 - **The real arm stands on the door, under the window.** Here it goes through the window: black on black, and the window hides the hole in the body. The roof of this hole stands at 55°: at 45° it passed the probe when the tongue was short, and failed when it was longer, and at 50° it depended on where the layers fell. To try such a thing, cut the part out and probe only that: seconds instead of minutes.
 - **The holes use `wheels.HUB_CLR`,** the tight clearance from the fit gauge. When the owner reports the gauge, both change together.
 - **From about 1:28 on, the walls round the holes are too thin** (`fits()`), and the model has no mirrors.
+
+## How the gaps and the aerial are built
+
+- **A gap is a V groove,** 0.55 mm wide and half as deep, with sides at 45°. So it prints without support in every direction, also where it runs level along the flank. Where the flank leans in, the V stays level. At 13 mm (real) it is much wider than the real gap: narrower grooves close up.
+- **Where the lines come from:** the doors and the handles from the side view and an official photo from the side, the charging door (on the right side only) and the lids from three-quarter photos. Those are the least exact: compare them with the owner's photos after the delivery.
+- **A tool must not run over its own start.** The ring of the charging door did, for 30°. The tool was "valid", also when it was taken from a block, but the body from which it was taken lost everything but the ring. A ring comes in two halves now, and a handle in four straight sides. One solid ring of flat triangles was sound too, and destroyed the body as well: try every tool on the body, not on a block. `test_panels.py` compares the size of the body.
+- **Do not join the tools before the cut.** Two halves of a line that met on the centre line did not join, and one of them got lost without an error. So a line that crosses the car is one tool, and `grooves()` gives the tools one by one. `test_every_gap_is_really_in_the_body` looks at both sides of the finished body.
+- **Every gap ends in a pocket or an arch, and crosses its edge at 30° or more.** A line beside a pocket leaves a rib that the nozzle cannot print, and `slice` does not see that. `test_a_gap_meets_the_pockets_and_the_arches_cleanly` measures it.
+- **The fin prints standing on its base,** and every layer lies inside the one below. It stands 0.4 mm deep in the roof.
 
 ## build123d gotchas
 

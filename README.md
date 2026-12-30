@@ -4,7 +4,7 @@ Parametric scale models of real cars, printed as separate parts in their real co
 
 The first car is a **Hyundai Ioniq 6, model year 2023, in Nocturne Gray Metallic, at 1:24** (202 mm long).
 
-**Status: work in progress.** The body, the windows, the spoilers, the black trim, the wheels, the lamps and the door mirrors are there. Small details come next, and they will change the body. Do not print it yet.
+**Status: work in progress.** The body, the windows, the spoilers, the black trim, the wheels, the lamps, the door mirrors, the gaps round the doors and the aerial are there. The last checks come next, and they may still change the body. Do not print it yet.
 
 ## Requirements and commands
 
@@ -80,6 +80,10 @@ Each mirror has three parts that plug together:
 3. **The glass,** a small black plate from `glass_and_wing_black`. Glue it onto the flat side of the housing, the smooth face outwards.
 
 Try all of it dry first. A drop of glue in each hole is enough.
+
+## The aerial
+
+The small black fin from `trim_black` stands in the shallow pocket at the rear of the roof, the high end to the rear. Glue it last, because it is easy to knock off.
 
 ## License and trademarks
 
