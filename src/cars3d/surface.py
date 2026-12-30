@@ -57,11 +57,14 @@ def closed(grid: np.ndarray) -> Solid:
 
 
 def inside(grid: np.ndarray, wall: float) -> np.ndarray:
-    """The grid moved `wall` inwards along its normals. Every point must keep its place in
-    the grid, so the wall must be thinner than the smallest radius of the skin."""
+    """The grid moved `wall` inwards along its normals; the two ends stay in planes across x.
+    Every point must keep its place in the grid, so the wall must be thinner than the
+    smallest radius of the skin."""
     normal = np.cross(np.gradient(grid, axis=0), np.gradient(grid, axis=1))
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     middle = grid.mean(axis=(0, 1))
     if np.sum(normal * (grid - middle), axis=2).mean() < 0:
         normal = -normal
-    return grid - wall * normal
+    out = grid - wall * normal
+    out[0, :, 0], out[-1, :, 0] = grid[0, 0, 0] + wall, grid[-1, 0, 0] - wall
+    return out

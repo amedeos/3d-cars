@@ -10,7 +10,9 @@ Run `cars3d export` first, then `cars3d slice`. For every plate of plan.json it:
    object;
 3. slices again with automatic supports on: they must create nothing. The MK4 profiles only
    build supports inside enforcers, so a normal slice can never show a missing support. In
-   a part that lists no bridges, a bridge over air counts as a missing support too;
+   a part that lists no bridges, a bridge over air counts as a missing support too. A plate
+   whose design allows support in some zones is sliced with supports (SUPPORTS), and they
+   must be in every zone and nowhere else;
 4. if all is well, replaces the plate with a PrusaSlicer project of the same name: the plate
    plus the full print settings. A plate with a problem stays as it was.
 
@@ -54,6 +56,11 @@ PART = ".part"  # the project goes there, beside the plate, just before it takes
 # real support still prints its first layer.
 AUTO_SUPPORT = ("--support-material", "--support-material-auto",
                 "--raft-first-layer-expansion", "0")
+# A plate with zones for support prints with these. Organic: on the body of the Ioniq 6 it
+# needs 4 g, and three thin branches in each arch touch only the edge. Snug and grid need 5
+# and 13 g, and put towers inside the body as well. From the bed only: no scars elsewhere.
+SUPPORTS = ("--support-material", "--support-material-auto", "--support-material-style",
+            "organic", "--support-material-buildplate-only")
 SKIP_BRIDGES, SUPPORT_BRIDGES = "--dont-support-bridges", "--no-dont-support-bridges"
 # a plate that cannot be sliced is a problem of that plate, and the others go on (zlib.error
 # and EOFError come from a damaged 3MF, like BadZipFile)
@@ -117,6 +124,7 @@ def summary(gcode: Path) -> dict:
         "m600_z": m600_z,
         "bridges": layers_with(text, "Bridge infill"),
         "supports": layers_with(text, "Support material"),
+        "support_points": support_points(text),
         "time": value("estimated printing time (normal mode)"),
         "filament_g": value("filament used [g]"),
         "printer": value("printer_settings_id"),
@@ -211,6 +219,43 @@ def support_issues(cmd: list[str], plain: Path, want: "Wanted", tmp: Path) -> li
     return issues
 
 
+NUMBER = re.compile(r"([XYE])(-?\d*\.?\d+)")
+
+
+def support_points(text: str) -> list[tuple[float, float, float]]:
+    """x, y and print_z of every move that prints support."""
+    points, role, z, x, y = [], "", 0.0, 0.0, 0.0
+    for line in text.splitlines():
+        if line.startswith(";Z:"):
+            z = float(line[3:])
+        elif line.startswith(";TYPE:"):
+            role = line[6:]
+        elif line.startswith(("G0 ", "G1 ", "G2 ", "G3 ")):
+            to = {k: float(v) for k, v in NUMBER.findall(line.split(";", 1)[0])}
+            new = to.get("X", x), to.get("Y", y)
+            if role.startswith("Support") and to.get("E", 0) > 0 and new != (x, y):
+                points.append((*new, z))
+            x, y = new
+    return points
+
+
+def zone_issues(points: list[tuple[float, float, float]], zones: list[list[float]]) -> list[str]:
+    """Support outside every zone, and zones without support."""
+    def within(p: tuple[float, float, float], zone: list[float]) -> bool:
+        return all(a <= v <= b for a, v, b in zip(zone[:3], p, zone[3:]))
+
+    issues = []
+    outside = [p for p in points if not any(within(p, zone) for zone in zones)]
+    if outside:
+        x, y, z = max(outside, key=lambda p: p[2])
+        issues.append(f"{len(outside)} support moves outside the zones of the design, up to "
+                      f"Z {z:.2f} at X {x:.0f} Y {y:.0f}")
+    for k, zone in enumerate(zones):
+        if not any(within(p, zone) for p in points):
+            issues.append(f"no support in zone {k + 1} of the design")
+    return issues
+
+
 def config_from_gcode(gcode: Path) -> str:
     """The print settings that PrusaSlicer appends to every G-code file."""
     lines = gcode.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -243,6 +288,7 @@ class Wanted:
     start: str
     changes: list[Change]
     bridges: dict[str, list[float]]  # object name -> print_z
+    supports: list[list[float]]  # zones on the bed: x0, y0, z0, x1, y1, z1
     profile: str
     problems: list[str]  # of its parts, found by export
 
@@ -255,6 +301,7 @@ def plan_entry(plan: dict, name: str) -> Wanted:
                       [(round(float(z), 2), FILAMENTS[c].upper()) for z, c in entry["changes"]],
                       {str(label): [round(float(z), 2) for z in heights]
                        for label, heights in entry["bridges"].items()},
+                      [[float(v) for v in zone] for zone in entry["supports"]],
                       str(entry["profile"]), [str(p) for p in entry["problems"]])
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise ValueError(f"no complete entry in {PLAN} ({type(error).__name__}: {error}): "
@@ -310,9 +357,11 @@ def check_plate(cmd: list[str], plate: Path, plan: dict,
         issues.append(f"the 3MF stores the colour changes {stored}, the design says "
                       f"{want.changes}")
     gcode = tmp / f"{plate.stem}.gcode"
-    slice_plate(cmd, plain, gcode, want.profile, ("--filament-colour", want.start))
+    slice_plate(cmd, plain, gcode, want.profile,
+                ("--filament-colour", want.start, *(SUPPORTS if want.supports else ())))
     info = summary(gcode)
-    issues += support_issues(cmd, plain, want, tmp)
+    if not want.supports:
+        issues += support_issues(cmd, plain, want, tmp)
     # the project alone (no profile options) is what gets printed: the same checks again
     project = tmp / "projects" / plate.name
     make_project(plain, config_from_gcode(gcode), project)
@@ -324,6 +373,7 @@ def check_plate(cmd: list[str], plate: Path, plan: dict,
         if found["m600_z"] != heights:
             issues.append(f"{what}expected M600 at {heights}, found {found['m600_z']}")
         issues += [what + i for i in bridge_issues(found["bridges"], want.bridges)]
+        issues += [what + i for i in zone_issues(found["support_points"], want.supports)]
     for key in ("printer", "print"):
         if loaded[key] != info[key]:
             issues.append(f"the project does not carry the {key} settings")

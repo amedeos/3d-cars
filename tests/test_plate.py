@@ -12,8 +12,8 @@ def block(x, y, z=2.0):
 def test_placed_parts_lie_on_the_bed_and_keep_their_distance():
     plate = Plate("p", "black", (Item("a", block(100, 40), copies=3), Item("b", block(60, 80))))
     objects = placed(plate)
-    assert [n for n, _ in objects] == ["b", "a 1", "a 2", "a 3"]
-    boxes = [p.bounding_box() for _, p in objects]
+    assert [o.name for o in objects] == ["b", "a 1", "a 2", "a 3"]
+    boxes = [o.part.bounding_box() for o in objects]
     for bb in boxes:
         assert bb.min.X >= -1e-6 and bb.min.Y >= -1e-6 and abs(bb.min.Z) < 1e-6
         assert bb.max.X <= P.BED[0] + 1e-6 and bb.max.Y <= P.BED[1] + 1e-6
@@ -22,6 +22,13 @@ def test_placed_parts_lie_on_the_bed_and_keep_their_distance():
             gap = max(b.min.X - a.max.X, a.min.X - b.max.X, b.min.Y - a.max.Y,
                       a.min.Y - b.max.Y)
             assert gap >= P.PLATE_GAP - 1e-6
+
+
+def test_the_zones_for_support_move_with_the_part():
+    item = Item("a", block(20, 10), supports=((20, -12, 0, 25, -2, 1),))  # its left end
+    (one,) = placed(Plate("p", "black", (item,)))
+    left = one.part.bounding_box().min
+    assert one.supports[0] == pytest.approx((left.X, left.Y, 0, left.X + 5, left.Y + 10, 1))
 
 
 def test_a_plate_that_does_not_fit_is_an_error():

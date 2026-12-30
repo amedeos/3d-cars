@@ -12,6 +12,9 @@ FINE = "0.10mm FAST DETAIL @MK4IS 0.4"  # only for plates without colour changes
 # layer height (mm) of each print profile; the first layer is 0.2 mm in both
 PROFILES = {STRUCTURAL: P.LAYER, FINE: 0.1}
 
+# a box where a part may have support: (x0, y0, z0, x1, y1, z1)
+Zone = tuple[float, float, float, float, float, float]
+
 
 @dataclass(frozen=True)
 class Item:
@@ -20,12 +23,17 @@ class Item:
     `bridges` lists the print_z of its ceilings that must print as bridges. List every one:
     `slice` refuses any bridge over air in a part that lists none, but in a part that lists
     some it cannot tell a forgotten one from the others.
+
+    `supports` lists the zones (in the frame of the part) that need support. Leave it empty:
+    only the owner allows an exception. Then PrusaSlicer builds supports on this plate, and
+    `slice` wants some in every zone and none outside.
     """
 
     name: str
     part: Part
     copies: int = 1
     bridges: tuple[float, ...] = ()
+    supports: tuple[Zone, ...] = ()
 
     def __post_init__(self) -> None:
         if self.copies < 1:
@@ -77,14 +85,23 @@ class Plate:
         return sorted({z for item in self.items for z in item.bridges})
 
 
-def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[tuple[str, Part]]:
-    """(object name, part on the bed) for every copy: rows of parts, the deepest first,
-    centred on the bed. Raises ValueError if they do not fit."""
+@dataclass(frozen=True)
+class Placed:
+    """One object on the bed."""
+
+    name: str
+    part: Part
+    supports: tuple[Zone, ...]  # on the bed too
+
+
+def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[Placed]:
+    """Every copy on the bed: rows of parts, the deepest first, centred on the bed. Raises
+    ValueError if they do not fit."""
     copies = []
     for item in plate.items:
         size = item.part.bounding_box().size
         for name in item.labels():
-            copies.append((name, item.part, size.X, size.Y))
+            copies.append((name, item, size.X, size.Y))
     copies.sort(key=lambda c: -c[3])  # stable: copies of one part stay together
     rows: list[list] = []
     for c in copies:
@@ -101,9 +118,12 @@ def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[tuple[str, Part]]:
     out, y = [], (P.BED[1] + total) / 2  # the first row at the back
     for row, width, depth in zip(rows, widths, depths):
         x = (P.BED[0] - width) / 2
-        for name, part, w, d in row:
-            bb = part.bounding_box()
-            out.append((name, Pos(x - bb.min.X, y - (depth + d) / 2 - bb.min.Y, 0) * part))
+        for name, item, w, d in row:
+            bb = item.part.bounding_box()
+            dx, dy = x - bb.min.X, y - (depth + d) / 2 - bb.min.Y
+            zones = tuple((x0 + dx, y0 + dy, z0, x1 + dx, y1 + dy, z1)
+                          for x0, y0, z0, x1, y1, z1 in item.supports)
+            out.append(Placed(name, Pos(dx, dy, 0) * item.part, zones))
             x += w + gap
         y -= depth + gap
     return out

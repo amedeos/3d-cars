@@ -67,6 +67,6 @@ def test_the_surface_goes_through_its_grid():
 def test_the_inside_grid_keeps_the_wall():
     grid, wall = body.grid(CAR), 1.5
     distance = np.linalg.norm(surface.inside(grid, wall) - grid, axis=2)
-    assert np.allclose(distance, wall)
+    assert np.allclose(distance[1:-1], wall)
     middle = grid.shape[1] // 2
     assert surface.inside(grid, wall)[35, middle, 2] < grid[35, middle, 2]  # inwards

@@ -282,5 +282,5 @@ def images(car: Car, out: Path = OUT):
         yield path
     for plate in plates(car):
         path = folder / f"plate_{plate.name}.png"
-        render([(part, plate.filament) for _, part in placed(plate)], path, elev=50)
+        render([(item.part, plate.filament) for item in placed(plate)], path, elev=40)
         yield path

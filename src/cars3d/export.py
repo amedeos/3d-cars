@@ -5,8 +5,8 @@
   changes (M600) as PrusaSlicer metadata. It has no print settings yet, and the PrusaSlicer
   GUI then drops the colour changes: `cars3d slice` turns each plate into a project.
 - 3mf/plan.json: what the design wants from each plate (start filament, colour changes,
-  the bridges of each object, print profile), and the problems of its parts. slicer.py
-  checks the real G-code against it, not against the 3MF.
+  the bridges of each object, the zones with support, print profile), and the problems of
+  its parts. slicer.py checks the real G-code against it, not against the 3MF.
 """
 
 import json
@@ -21,7 +21,7 @@ from . import params as P
 from .car import Car
 from .filaments import FILAMENTS
 from .kit import plates
-from .plate import Plate, placed
+from .plate import Placed, Plate, placed
 
 STL_TOLERANCE = (0.01, 0.1)  # linear (mm), angular (rad)
 PLAN = "plan.json"
@@ -68,11 +68,11 @@ def m600_metadata(changes) -> str:
             '</custom_gcodes_per_print_z>\n')
 
 
-def write_3mf(path: Path, plate: Plate, objects: list[tuple[str, Part]]) -> None:
+def write_3mf(path: Path, plate: Plate, objects: list[Placed]) -> None:
     mesher = Mesher()
-    for name, part in objects:
-        part = part.moved(Pos())  # a copy: the cached parts must not be changed
-        part.label, part.color = name, Color(FILAMENTS[plate.filament])
+    for item in objects:
+        part = item.part.moved(Pos())  # a copy: the cached parts must not be changed
+        part.label, part.color = item.name, Color(FILAMENTS[plate.filament])
         mesher.add_shape(part, linear_deflection=STL_TOLERANCE[0],
                          angular_deflection=STL_TOLERANCE[1])
     mesher.write(str(path))
@@ -81,16 +81,20 @@ def write_3mf(path: Path, plate: Plate, objects: list[tuple[str, Part]]) -> None
             z.writestr(M600_ENTRY, m600_metadata(plate.changes))
 
 
-def plan(all_plates: list[Plate], report: dict[str, list[str]]) -> dict[str, dict]:
+def plan(layout: list[tuple[Plate, list[Placed]]], report: dict[str, list[str]],
+         ) -> dict[str, dict]:
     """plate name -> what the design wants from its G-code, and what the checks of its
     parts found: slice never makes a project of a part that failed (JSON friendly)."""
     return {p.name: {"start": p.filament,
                      "changes": [[round(z, 2), c] for z, c in p.changes],
                      "bridges": {label: [round(z, 2) for z in item.bridges]
                                  for item in p.items for label in item.labels()},
+                     "supports": [[round(v, 2) for v in zone] for o in objects
+                                  for zone in o.supports],
                      "profile": p.profile,
                      "problems": [f"{item.name}: {problem}" for item in p.items
-                                  for problem in report[item.name]]} for p in all_plates}
+                                  for problem in report[item.name]]}
+            for p, objects in layout}
 
 
 def _unique_parts(kit: list[Plate]) -> dict[str, Part]:
@@ -159,7 +163,7 @@ def export_all(car: Car, out: Path = P.OUT) -> dict[str, list[str]]:
         write_3mf(mf_dir / f"{p.name}.3mf", p, layout[p.name])
         note = ", ".join(f"Z {z:.2f} -> {c}" for z, c in p.changes)
         print(f"{p.name + '.3mf':48s} {f'M600 at {note}' if note else 'no colour change'}")
-    (mf_dir / PLAN).write_text(json.dumps(plan(kit, report), indent=1, sort_keys=True) + "\n",
+    (mf_dir / PLAN).write_text(json.dumps(plan([(p, layout[p.name]) for p in kit], report), indent=1, sort_keys=True) + "\n",
                                encoding="utf-8")
     if any(report.values()):
         print("\nSome parts failed their checks (see above): `cars3d slice` refuses their plates")

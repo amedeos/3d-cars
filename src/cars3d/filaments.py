@@ -15,8 +15,8 @@ FILAMENTS = {
     "violet": "#5e4a9c",
     "grey": "#7b7c80",
     "blue": "#1f6fd1",
-    # to buy, for the body in Nocturne Gray Metallic. No Prusament PETG is a metallic dark
-    # grey: compare the paint chip (coupon.py) with the real car before printing the body
+    # to buy, for the body in Nocturne Gray Metallic: the owner's choice. No Prusament PETG is
+    # a metallic dark grey
     "anthracite": "#45474b",
 }
 SHELF = ("black", "white", "red", "gold", "green", "orange", "violet", "grey", "blue")

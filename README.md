@@ -4,7 +4,7 @@ Parametric scale models of real cars, printed as separate parts in their real co
 
 The first car is a **Hyundai Ioniq 6, model year 2023, in Nocturne Gray Metallic, at 1:24** (202 mm long).
 
-**Status: work in progress.** The car itself is not there yet. You can already print the paint chip, a small test piece to compare the body filament with the real car.
+**Status: work in progress.** The body is there, without its details: the windows, the black trim, the wheels and the lights come next, and they will change it. Do not print it yet.
 
 ## Requirements and commands
 
@@ -20,9 +20,11 @@ uv run cars3d render    # PNG previews
 
 Open the plates in `out/ioniq6_24/3mf/` after `slice`, with a double click or **File > Open project**. **File > Import** drops the colour changes.
 
-## The paint chip
+## The body
 
-`test_paint_chip_anthracite` prints in about 10 minutes with 3 g of **Prusament PETG Anthracite Grey**, so a 25 g sample is enough. Hold it against the car in daylight before you buy a whole spool: no Prusament PETG is a metallic dark grey, so the colour is a choice and not a match. One half is flat, the other half is curved like the car's shoulder.
+`body_anthracite` is one hollow part in **Prusament PETG Anthracite Grey**, 202 x 78 x 54 mm. No Prusament PETG is a metallic dark grey: this is the closest to Nocturne Gray Metallic. It prints standing on its sills, in about 5 h 30 min with 113 g (PrusaSlicer 2.9.8 estimate, 0.20 mm STRUCTURAL).
+
+It is the only part with **supports**: about 4 g, in the four wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only. Let the part cool down, then break the branches off by hand from outside; pliers help in the arches.
 
 ## License and trademarks
 
