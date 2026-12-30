@@ -1,10 +1,14 @@
 """Everything to print for a car: the plates, in the order in which to print them."""
 
+from . import params as P
 from .car import Car, Panel
+from .chassis import gauge_axle, make_chassis, make_gauge
 from .panels import pane, used
 from .plate import FINE, Item, Plate
 from .shell import print_pose, supports
 from .spoiler import make_wing
+from .wheels import colour_change, hole_depth, make_axle, make_rim, make_tyre
+from .wheels import fits as wheels_fit
 
 
 def _panes(car: Car, panels: tuple[Panel, ...]) -> list[Item]:
@@ -19,6 +23,20 @@ def _panes(car: Car, panels: tuple[Panel, ...]) -> list[Item]:
     return out
 
 
+def _running_gear(car: Car) -> list[Plate]:
+    """The fit gauge first: it decides how the rest is printed."""
+    # the hole for the axle ends under a flat ceiling, 4 mm wide
+    rim = Item("rim", make_rim(car), copies=4, bridges=(P.layer_top(hole_depth(car)),))
+    return [
+        Plate("fit_gauge_black", "black",
+              (Item("fit_gauge", make_gauge()), Item("fit_gauge_axle", gauge_axle(car)))),
+        Plate("running_gear_black", "black",
+              (Item("chassis", make_chassis(car)), Item("tyre", make_tyre(car), copies=4),
+               Item("axle", make_axle(car), copies=2))),
+        Plate("rims_black_grey", "black", (rim,), changes=(colour_change(car),), ironing=True),
+    ]
+
+
 def plates(car: Car) -> list[Plate]:
     colour = car.body_colour
     glass, trim = (_panes(car, tuple(p for p in group if p in used(car)))
@@ -27,7 +45,9 @@ def plates(car: Car) -> list[Plate]:
         glass.append(Item("wing", make_wing(car)))
     thin = [Plate(name, "black", tuple(items), ironing=True)
             for name, items in (("glass_and_wing_black", glass), ("trim_black", trim)) if items]
+    gear = _running_gear(car) if wheels_fit(car) else []
     return [
+        *gear,
         *thin,
         Plate(f"body_{colour}", colour,
               (Item("body", print_pose(car), supports=supports(car)),), profile=FINE),
