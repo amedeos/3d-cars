@@ -1,6 +1,8 @@
 """Everything to print for a car: the plates, in the order in which to print them."""
 
-from . import bar
+from build123d import Plane
+
+from . import bar, mirror
 from . import params as P
 from .car import Car, Panel
 from .chassis import gauge_axle, make_chassis, make_gauge
@@ -44,6 +46,16 @@ def plates(car: Car) -> list[Plate]:
                    for group in (car.windows, car.trim + car.lamps))
     if car.wing:  # as thin and as smooth as the windows, and in the same black
         glass.append(Item("wing", make_wing(car)))
+    mirrors = []
+    if mirror.fits(car):  # the arm is the same on both sides, turned over
+        plate = mirror.make_glass(car)
+        glass += [Item("mirror_arm", mirror.make_arm(car), copies=2),
+                  Item("mirror_glass_left", plate),
+                  Item("mirror_glass_right", plate.mirror(Plane.YZ))]
+        housing = mirror.make_housing(car)
+        mirrors = [Plate(f"mirrors_{colour}", colour,
+                         (Item("mirror_left", housing),
+                          Item("mirror_right", housing.mirror(Plane.YZ))), profile=FINE)]
     lamps = [Plate(f"{lamp.name}_{lamp.colour}", lamp.colour,
                    tuple(_panes(car, (backing(car, lamp),))), ironing=True)
              for lamp in car.lamps if lamp in used(car) and lights(car, lamp)]
@@ -61,6 +73,7 @@ def plates(car: Car) -> list[Plate]:
         *gear,
         *thin,
         *lamps,
+        *mirrors,
         Plate(f"body_{colour}", colour,
               (Item("body", print_pose(car), supports=supports(car)),), profile=FINE),
     ]

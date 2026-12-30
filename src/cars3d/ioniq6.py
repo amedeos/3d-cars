@@ -12,7 +12,7 @@ compares the model with the drawings. No drawing shows the front or the rear, so
 near both ends, and everything between two lines, come from Hyundai's three-quarter photos.
 """
 
-from .car import Band, Bar, Car, Lamp, Lip, Panel, Wing
+from .car import Band, Bar, Car, Lamp, Lip, Mirror, Panel, Wing
 
 # One row per station, real mm: x, then the lines of the left side from the roof to the sill:
 # z on the centre line; y, z of the edge of the roof or the windscreen; of the top of the side
@@ -152,6 +152,14 @@ WING = Wing(
              (4586, 130), (4590, 0)),
     front=(4285, 1150), rear=(4590, 1112), crown=(560, 24))
 
+# The door mirrors, from the side view and the top view. The real arm stands on the door just under
+# the side window. Here it goes through the window: black on black, and there is room for a hole.
+MIRROR = Mirror(
+    window="side_window", glass=((1703, 893), (1772, 1072)), arm=1048,
+    sections=((0, 0, 195, 1005, 1136), (8, -4, 200, 1003, 1138), (32, -20, 198, 1002, 1141),
+              (61, -42, 179, 1003, 1138), (97, -56, 129, 1008, 1120), (118, -60, 60, 1015, 1098),
+              (133, -46, -10, 1030, 1065)))
+
 IONIQ6 = Car(
     name="ioniq6",
     title="Hyundai Ioniq 6 (2023), Nocturne Gray Metallic",
@@ -173,5 +181,6 @@ IONIQ6 = Car(
     bars=BARS,
     lip=DUCKTAIL,
     wing=WING,
+    mirror=MIRROR,
     arches=((850, 355, 415), (3800, 340, 415)),
 )

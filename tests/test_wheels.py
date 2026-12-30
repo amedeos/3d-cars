@@ -118,7 +118,7 @@ def test_a_car_too_small_for_its_axles_has_no_wheels(monkeypatch):
     # without the body and the windows, which have their own tests
     monkeypatch.setattr(kit, "print_pose", lambda car: Box(1, 1, 1))
     monkeypatch.setattr(kit, "supports", lambda car: ())
-    bare = replace(small, windows=(), trim=(), lamps=(), bars=(), wing=None)
+    bare = replace(small, windows=(), trim=(), lamps=(), bars=(), wing=None, mirror=None)
     names = [plate.name for plate in kit.plates(bare)]
     assert names == ["body_anthracite"]
 
