@@ -30,8 +30,9 @@ DIVE = 10.0
 WING_T = P.layers(4)  # 0.8 mm
 SEAT_GLUE = 0.1  # between the seat and the plate (mm)
 INTO = 60.0  # how far the seat goes into the body (real mm)
-# the seat stays this far inside the edge of the wing, and further under the trailing edge (mm)
-INSIDE, SHADOW = P.LINE_W, 4.5
+# the seat stays this far inside the edge of the wing, and further under the trailing edge (mm),
+# but on a small model never more than a share of the wing's length along the car
+INSIDE, SHADOW, SHADOW_SHARE = P.LINE_W, 4.5, 0.4
 STEP = 0.8  # between the points of the plate's outline (mm)
 
 
@@ -66,13 +67,31 @@ def _plan(points, car: Car) -> Polygon:
     return Polygon(smooth(np.linspace(0, along[-1], 161)[:-1]))
 
 
-def _top(car: Car, x, y):
-    """z of the wing's upper face at x and y (printed mm): straight along the car, curved
-    across it. So it is part of a cylinder, and a flat plate bends to it exactly."""
+def _drawn(car: Car, x, y):
+    """z of the wing's upper face at x and y as it is on the real car (printed mm): straight
+    along the car, curved across it. So it is part of a cylinder, and a flat plate bends to it
+    exactly."""
     wing: Wing = car.wing
     (x0, z0), (x1, z1), (wide, drop) = wing.front, wing.rear, wing.crown
     s = car.scale
     return (z0 + (z1 - z0) * (x * s - x0) / (x1 - x0) - drop * (y * s / wide) ** 2) / s
+
+
+@cache
+def _lift(car: Car) -> float:
+    """How much higher the wing has to be than on the real car (printed mm). The plate and its
+    glue do not get thinner on a smaller model, but the wing gets closer to the deck: from
+    about 1:36 on, the plate would lie in the deck. At 1:24 this is 0."""
+    plan, surface = _plan(car.wing.outline, car), skin(car)
+    points = [*plan.exterior.coords, *(p for ring in (0.25, 0.5, 0.75) for p in
+              shapely.affinity.scale(plan, ring, ring).exterior.coords)]
+    lowest = min(_drawn(car, x, y) - surface.from_top(x, y)[2] for x, y in points)
+    return max(0.0, WING_T + SEAT_GLUE - lowest)
+
+
+def _top(car: Car, x, y):
+    """z of the wing's upper face on the model (printed mm)."""
+    return _drawn(car, x, y) + _lift(car)
 
 
 def _slab(car: Car, plan: Polygon, above: float, below: float) -> Part:
@@ -91,8 +110,14 @@ def _slab(car: Car, plan: Polygon, above: float, below: float) -> Part:
 
 def seat_plan(car: Car) -> Polygon:
     """The seat in the top view: the wing, smaller, and cut back at the trailing edge."""
-    wing = _plan(car.wing.outline, car).buffer(-INSIDE)
-    return wing & shapely.affinity.translate(wing, INSIDE - SHADOW)
+    outline = _plan(car.wing.outline, car)
+    x0, _, x1, _ = outline.bounds
+    back = min(SHADOW, SHADOW_SHARE * (x1 - x0))
+    wing = outline.buffer(-INSIDE)
+    seat = wing & shapely.affinity.translate(wing, INSIDE - back)
+    if seat.geom_type != "Polygon" or seat.is_empty or seat.area < 0.25 * outline.area:
+        raise ValueError(f"at 1:{car.scale:g} the wing is too small for its seat")
+    return seat
 
 
 @cache

@@ -1,6 +1,9 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from build123d import Box, Pos
+from shapely.geometry import Point
 
 from cars3d import body, export, glass, spoiler
 from cars3d import params as P
@@ -50,6 +53,26 @@ def test_the_seat_stays_in_the_shadow_of_the_wing():
     assert wing.buffer(-P.LINE_W / 2).contains(seat)
     assert wing.bounds[2] - seat.bounds[2] > 4  # under the trailing edge
     assert seat.area > 0.4 * wing.area  # enough for the glue
+
+
+@pytest.mark.parametrize("scale", [18, 24, 32, 43, 64])
+def test_the_wing_clears_the_deck_at_every_scale(scale):
+    car = replace(CAR, scale=scale)
+    deck, plan = skin(car), spoiler._plan(car.wing.outline, car)
+    x0, y0, x1, y1 = plan.bounds
+    inside = [(x, y) for x in np.linspace(x0, x1, 25) for y in np.linspace(y0, y1, 41)
+              if plan.contains(Point(x, y))]
+    gap = min(spoiler._top(car, x, y) - spoiler.WING_T - deck.from_top(x, y)[2]
+              for x, y in inside)
+    assert gap > spoiler.SEAT_GLUE - 0.02
+    assert (spoiler._lift(car) == 0) == (scale <= 24)  # the owner's model is as drawn
+    seat = spoiler.make_seat(car)
+    assert seat.is_valid and len(seat.solids()) == 1
+
+
+def test_a_wing_too_small_for_its_seat_is_an_error():
+    with pytest.raises(ValueError, match="1:400 the wing is too small"):
+        spoiler.seat_plan(replace(CAR, scale=400))
 
 
 def test_the_wing_prints_flat():
