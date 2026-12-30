@@ -12,7 +12,7 @@ compares the model with the drawings. No drawing shows the front or the rear, so
 near both ends, and everything between two lines, come from Hyundai's three-quarter photos.
 """
 
-from .car import Car
+from .car import Car, Window
 
 # One row per station, real mm: x, then the lines of the left side from the roof to the sill:
 # z on the centre line; y, z of the edge of the roof or the windscreen; of the top of the side
@@ -69,6 +69,28 @@ LINES = (
     (4855,  610,  100,  608,  140,  600,  165,  580,  180,  500,  176,  440,  166,  375),
 )
 
+# The windows with their black frames, from the same drawings. The side window runs from the
+# door mirror to the tip behind the rear door, with the pillars between the panes as lines.
+WINDOWS = (
+    Window("side_window", "from_side", (
+        (1492, 996), (1560, 1050), (1630, 1110), (1700, 1160), (1800, 1225), (1900, 1270),
+        (2000, 1310), (2100, 1345), (2200, 1370), (2350, 1390), (2500, 1397), (2700, 1398),
+        (2850, 1392), (3000, 1375), (3200, 1340), (3350, 1303), (3500, 1253), (3600, 1215),
+        (3700, 1176), (3800, 1131), (3900, 1080), (4000, 1015), (4058, 977), (3900, 1000),
+        (3700, 1018), (3500, 1026), (3300, 1032), (3000, 1037), (2700, 1038), (2400, 1033),
+        (2200, 1026), (2000, 1019), (1800, 1013), (1650, 1008)),
+        lines=(((2470, 1060), (2585, 1375)), ((2662, 1060), (2692, 1375)),
+               ((3375, 1275), (3445, 1190), (3428, 1055)))),
+    Window("windscreen", "from_top", (
+        (1152, 0), (1158, 200), (1175, 400), (1210, 550), (1255, 650), (1310, 715),
+        (1380, 752), (1440, 752), (1600, 712), (1800, 660), (1950, 618), (2025, 608),
+        (2000, 540), (1965, 400), (1945, 200), (1935, 0))),
+    Window("rear_window", "from_top", (
+        (3633, 0), (3625, 250), (3612, 480), (3608, 560), (3625, 600), (3680, 618),
+        (3850, 630), (4000, 636), (4070, 630), (4130, 600), (4190, 540), (4235, 440),
+        (4262, 280), (4280, 120), (4285, 0))),
+)
+
 IONIQ6 = Car(
     name="ioniq6",
     title="Hyundai Ioniq 6 (2023), Nocturne Gray Metallic",
@@ -84,5 +106,6 @@ IONIQ6 = Car(
     tyre=(245, 40, 20),
     body_colour="anthracite",
     lines=LINES,
+    windows=WINDOWS,
     arches=((850, 355, 415), (3800, 340, 415)),
 )

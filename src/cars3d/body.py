@@ -18,8 +18,11 @@ from scipy.interpolate import PchipInterpolator, make_smoothing_spline
 from .car import Car
 from .surface import closed
 
-STATIONS = 70
-SAMPLES = (12, 7, 8, 8, 10, 7, 9)  # points between two lines, from the centre line down
+# The grid is as coarse as the shape allows: a boolean with a surface of 70 x 123 points took
+# five to ten times as long. The stations stand closer at the edge of the tail.
+STATIONS = 48
+EDGE = (0.885, 0.045, 4.0)  # u of the edge, how wide the dense part is, how much denser
+SAMPLES = (6, 4, 5, 5, 6, 4, 3)  # points between two lines, from the centre line down
 # of the lines, on u. It moves them by 0.2 mm (real) on average, and by 8 mm (0.3 printed) at
 # the edge of the tail, which it rounds
 SMOOTHING = 3e-8
@@ -51,11 +54,19 @@ def section(values: np.ndarray) -> np.ndarray:
     return PchipInterpolator(s, both)(np.r_[np.concatenate(at), knots[-1]])
 
 
+def stations() -> np.ndarray:
+    """u of every station, from 0 to 1."""
+    where, wide, denser = EDGE
+    u = np.linspace(0, 1, 2001)
+    count = np.cumsum(1 + denser * np.exp(-(((u - where) / wide) ** 2)))
+    return np.interp(np.linspace(count[0], count[-1], STATIONS), count, u)
+
+
 @cache
 def grid(car: Car) -> np.ndarray:
     """The skin as points (printed mm), from the right side over the roof to the left side."""
     rows = []
-    for u in np.linspace(0, 1, STATIONS):
+    for u in stations():
         half = section(np.array([line(u) for line in lines(car)]))
         both = np.vstack([half[::-1] * [-1, 1], half[1:]])
         x = car.length * (1 - np.cos(np.pi * u)) / 2

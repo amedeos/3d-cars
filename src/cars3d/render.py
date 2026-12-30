@@ -254,16 +254,22 @@ VIEWS = {
 
 
 def car_items(car: Car) -> list:
-    """(solid, filament) of the body, and plain discs where the wheels go."""
-    from build123d import Cylinder, Pos, Rot
+    """(solid, filament) of the body, its glass, and plain discs where the wheels go."""
+    from build123d import Cylinder, Plane, Pos, Rot
 
-    from .body import shape
+    from .glass import fitted
+    from .shell import make_body
 
     r, width = car.mm(car.tyre_diameter / 2), car.mm(car.tyre[0])
     wheels = [(Pos(car.mm(x), side * car.mm(track) / 2, r) * Rot(90, 0, 0) * Cylinder(r, width),
                "black") for x, track in zip(car.axles, (car.front_track, car.rear_track))
               for side in (1, -1)]
-    return [(shape(car), car.body_colour), *wheels]
+    glass = []
+    for window in car.windows:
+        glass.append((fitted(car, window), "black"))
+        if window.pair:
+            glass.append((fitted(car, window).mirror(Plane.XZ), "black"))
+    return [(make_body(car), car.body_colour), *glass, *wheels]
 
 
 def images(car: Car, out: Path = OUT):

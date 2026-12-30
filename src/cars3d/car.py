@@ -11,6 +11,21 @@ INCH = 25.4
 
 
 @dataclass(frozen=True)
+class Window:
+    """A piece of glass with its black frame, drawn on the skin in one view (real mm)."""
+
+    name: str
+    view: str  # "from_side": points (x, z), one window on each side; "from_top": (x, y)
+    outline: tuple[tuple[float, float], ...]  # "from_top": the left half, y >= 0
+    lines: tuple[tuple[tuple[float, float], ...], ...] = ()  # grooves, such as the pillars
+
+    @property
+    def pair(self) -> bool:
+        """The car has one on each side."""
+        return self.view == "from_side"
+
+
+@dataclass(frozen=True)
 class Car:
     """The real dimensions (mm) of a car and the scale of the model."""
 
@@ -29,6 +44,7 @@ class Car:
     body_colour: str  # a filament
     lines: tuple[tuple[float, ...], ...]  # the shape: one row per station (body.py)
     arches: tuple[tuple[float, float, float], ...]  # x, z, radius of each wheel arch
+    windows: tuple[Window, ...] = ()
     scale: float = 24.0  # 24 means 1:24
 
     def __post_init__(self) -> None:

@@ -413,9 +413,10 @@ def slice_folder(car: Car, out: Path = OUT) -> int:
     problems, shown = 0, set()  # shown: PrusaSlicer's output, printed once
     try:
         cmd = prusaslicer_command()
-        with tempfile.TemporaryDirectory() as tmp:
-            for name in sorted(plan):
-                plate, details, info = folder / f"{name}.3mf", [], None
+        for name in sorted(plan):
+            plate, details, info = folder / f"{name}.3mf", [], None
+            # a folder for each plate: the G-code of one body takes 100 MB, and /tmp is small
+            with tempfile.TemporaryDirectory() as tmp:
                 try:
                     info, issues, project = check_plate(cmd, plate, plan, Path(tmp))
                     if not issues:  # a project known to be wrong never replaces the plate
@@ -423,13 +424,13 @@ def slice_folder(car: Car, out: Path = OUT) -> int:
                 except SLICE_ERRORS as error:
                     first, *details = str(error).strip().splitlines() or [type(error).__name__]
                     issues = [first]
-                problems += bool(issues)
-                numbers = f"{info['time']:>12s} {info['filament_g']:>7s} g  " if info else ""
-                print(f"{name:44s} {numbers}{'; '.join(issues) or 'OK'}")
-                text = "\n".join(f"    {line}" for line in details if line.strip())
-                if text and text not in shown:
-                    shown.add(text)
-                    print(text)
+            problems += bool(issues)
+            numbers = f"{info['time']:>12s} {info['filament_g']:>7s} g  " if info else ""
+            print(f"{name:44s} {numbers}{'; '.join(issues) or 'OK'}")
+            text = "\n".join(f"    {line}" for line in details if line.strip())
+            if text and text not in shown:
+                shown.add(text)
+                print(text)
     except SetupError as error:
         print(f"\n{error}\nslice stopped: the plates it did not reach stay as they were")
         return 1
