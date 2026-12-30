@@ -62,7 +62,9 @@ They print flat, with the smooth face on top, and go into their pockets like the
 
 ## The lamps
 
-`headlight_black_white` holds both headlights, and `tail_light_black_red` the light bar across the tail. Each takes 3 minutes and less than 1 g, with one colour change: black glass first, then the lights. They go into their pockets like the black trim. The two headlights are not the same: the pointed end is the front one.
+`headlight_black_white` holds both headlights, and `tail_light_black_red` the light bar across the tail. Each takes 3 minutes and less than 1 g, with one colour change: black glass first, then the lights. They go into their pockets like the black trim.
+
+The two headlights are not the same: the long, thin tip points to the rear, along the fender. The tail light has to go round two sharp corners, with a radius of 5 mm. **Warm it before you bend it:** hold it in hot water (80 to 90 °C) for a few seconds, or in front of a hair dryer, and bend it over a pen, with the red line outwards. Let it cool down in shape, and only then glue it. If it breaks, print it again: it takes 3 minutes.
 
 ## License and trademarks
 

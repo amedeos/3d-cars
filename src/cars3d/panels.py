@@ -50,7 +50,7 @@ LONG = 6.0  # the longest of these edges (mm): the skin curves under them
 # panel is up to 3.5 mm higher in the middle, and the windscreen is hollow near its base
 BELOW, OVER, ENDS = 0.2, 0.3, 6.0
 THIN_SHARE = 0.05  # of a layer may be thinner than a line: its corners
-LIGHT_T = P.layers(2)  # the coloured layers of a lamp
+LIGHT_W = 0.5  # the least width of a light (mm)
 LIGHT_EDGE = 0.35  # the lights stay this far inside the edge of the glass (mm)
 CRUMB = 0.05  # smaller pieces of a layer are left out (mm2)
 GROOVE = (P.MIN_GAP, P.LAYER)  # width and depth of the lines in the outer face
@@ -231,7 +231,7 @@ def fits(car: Car, panel: Panel | Band) -> bool:
         wide = layer.buffer(-r).buffer(r)  # without the parts that the slicer would drop
         if len(polygons(wide)) != 1 or wide.area < (1 - THIN_SHARE) * layer.area:
             return False
-    return True
+    return not isinstance(panel, Lamp) or bool(lights(car, panel))
 
 
 def used(car: Car) -> tuple[Panel | Band, ...]:
@@ -299,6 +299,8 @@ def half_way(car: Car, panel: Panel | Band):
     surface = skin(car)
     lift = getattr(surface, panel.view)
     below = depth(panel) - (GLUE + thick(panel)) / 2  # of the skin
+    if isinstance(panel, Lamp) and not panel.pair:  # its light goes round the corners with it
+        below -= light_height(panel) / 2
     return lambda a, b: lift(a, b) - below * surface.normal(panel.view, a, b)
 
 
@@ -353,31 +355,45 @@ def _layers(car: Car, panel: Panel | Band) -> list[BaseGeometry]:
     return [smaller(rest) - top.buffer(at_top) for rest, at_top in layers]
 
 
+def light_height(lamp: Lamp) -> float:
+    """How far the lights stand out of the glass."""
+    return P.layers(lamp.light_layers)
+
+
 def _light(car: Car, lamp: Lamp, light: tuple[float, float, float, float]) -> np.ndarray:
-    """A light of a lamp as a strip of its own: the same table as edges()."""
+    """A light of a lamp as a strip of its own, in the same form as edges(), at least a little
+    wider than a line everywhere."""
     s0, t0, s1, t1 = light
     a, low, high = edges(car, lamp).T
     at = np.linspace(a[0] + s0 * (a[-1] - a[0]), a[0] + s1 * (a[-1] - a[0]),
                      max(3, round((s1 - s0) * (a[-1] - a[0]) / 1.5) + 1))
     low, high = np.interp(at, a, low), np.interp(at, a, high)
-    return np.column_stack([at, low + t0 * (high - low), low + t1 * (high - low)])
+    low, high = low + t0 * (high - low), low + t1 * (high - low)
+    lift = half_way(car, lamp)
+    wide = np.array([np.linalg.norm(lift(b, h) - lift(b, g)) for b, g, h in zip(at, low, high)])
+    more = np.maximum(LIGHT_W / wide, 1) * (high - low) / 2
+    middle = (low + high) / 2
+    return np.column_stack([at, middle - more, middle + more])
 
 
 @cache
-def lit(car: Car, lamp: Lamp) -> BaseGeometry:
-    """The lights of a lamp, laid flat with it: at least a line wide and a line apart, and
-    inside the layer that carries them."""
+def lights(car: Car, lamp: Lamp) -> list[tuple[np.ndarray, Polygon]]:
+    """The lights that can be printed at this scale: each as a strip on the car, and laid flat.
+    One that would touch a light before it, or the edge of the glass, is left out."""
     to_flat, _ = flat(car, lamp)
-    shapes = []
+    room = _layers(car, lamp)[0].buffer(-LIGHT_EDGE)
+    kept: list[tuple[np.ndarray, Polygon]] = []
     for light in lamp.lit:
         table = _light(car, lamp, light)
         ring = Polygon([*table[:, [0, 1]], *table[::-1, [0, 2]]]).segmentize(STEP)
         shape = Polygon(to_flat(_corners(ring)))
-        thin = P.LINE_W * 1.1 - 2 * shape.area / (shape.length / 2)
-        shapes.append(shape.buffer(max(0, thin / 2 + 0.05), join_style="mitre"))
-    whole = shapely.union_all(shapes) & _layers(car, lamp)[0].buffer(-LIGHT_EDGE)
-    whole = whole.buffer(P.MIN_GAP / 2).buffer(-P.MIN_GAP / 2)
-    return whole.buffer(-P.MIN_STROKE / 2).buffer(P.MIN_STROKE / 2)
+        inside = shape & room
+        printed = inside.buffer(-P.MIN_STROKE / 2).buffer(P.MIN_STROKE / 2)
+        if (len(polygons(printed)) == 1 and printed.area > 0.8 * shape.area
+                and printed.length / 2 > 2 * P.LINE_W
+                and all(printed.distance(other) > P.MIN_GAP for _, other in kept)):
+            kept.append((table, polygons(printed)[0]))
+    return kept
 
 
 def light_change(panel: Lamp) -> tuple[float, str]:
@@ -388,7 +404,7 @@ def light_change(panel: Lamp) -> tuple[float, str]:
 @cache
 def lights_on_car(car: Car, lamp: Lamp) -> Part:
     """The lights in their place, for the renders: they stand out of the lamp."""
-    out = Part() + [_band_tool(car, lamp, _light(car, lamp, light)) for light in lamp.lit]
+    out = Part() + [_band_tool(car, lamp, table) for table, _ in lights(car, lamp)]
     return out - body.full(car)
 
 
@@ -410,8 +426,9 @@ def pane(car: Car, panel: Panel | Band, right: bool = False) -> Part:
         cut = make_face(Polyline(*[(*p, 0) for p in path.exterior.coords[:-1]], close=True))
         part -= extrude(cut, amount=deep, dir=(0, 0, 1))
     if isinstance(panel, Lamp):  # on the outer face, which is at z = 0 and looks down here
-        part += [Pos(0, 0, -LIGHT_T) * _prism(piece, LIGHT_T + 0.01)
-                 for piece in polygons(shapely.set_precision(lit(car, panel), GRID))]
+        high = light_height(panel)
+        part += [Pos(0, 0, -high) * _prism(shapely.set_precision(shape, GRID), high + 0.01)
+                 for _, shape in lights(car, panel)]
     # Now the outer face is at z = 0. From outside, the left flank has the front of the car on
     # its right; seen from the inside, as here from above, on its left, as x runs.
     if right:

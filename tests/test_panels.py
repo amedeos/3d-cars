@@ -26,19 +26,35 @@ def test_a_panel_bends_to_the_car_almost_without_stretching(panel):
     assert strain < 0.02
 
 
-@STRIPS
-def test_a_strip_is_thin_enough_for_its_sharpest_corner(band):
-    # bent to a radius r, the faces of a strip stretch by half its thickness over r
-    a, low, high = panels.edges(CAR, band).T
+def smallest_radius(band, table) -> float:
+    """Of the bends along the middle of a strip, or of a light on it: `table` as in edges()."""
+    a, low, high = table.T
     middle = panels.half_way(CAR, band)
     path = np.array([middle(b, np.interp(b, a, (low + high) / 2))
-                     for b in np.linspace(a[0], a[-1], max(9, round((a[-1] - a[0]) / 1.5)))])
-    steps = np.diff(path, axis=0)
-    length = np.linalg.norm(steps, axis=1)
-    turn = np.arccos(np.clip((steps[1:] * steps[:-1]).sum(axis=1) / length[1:] / length[:-1],
-                             -1, 1))
-    radius = ((length[1:] + length[:-1]) / 2 / np.maximum(turn, 1e-9)).min()
-    assert panels.thick(band) / 2 / radius < 0.04
+                     for b in np.linspace(a[0], a[-1], 200)])
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    even = np.arange(0, along[-1], 0.6)
+    steps = np.diff(np.column_stack([np.interp(even, along, path[:, k]) for k in range(3)]), axis=0)
+    steps /= np.linalg.norm(steps, axis=1, keepdims=True)
+    if len(steps) < 3:
+        return np.inf
+    turn = np.arccos(np.clip((steps[2:] * steps[:-2]).sum(axis=1), -1, 1))
+    return 2 * 0.6 / max(turn.max(), 1e-9)
+
+
+@pytest.mark.parametrize("band", CAR.trim, ids=[b.name for b in CAR.trim])
+def test_a_strip_is_thin_enough_for_its_sharpest_corner(band):
+    # bent to a radius r, the faces of a strip stretch by half its thickness over r
+    assert panels.thick(band) / 2 / smallest_radius(band, panels.edges(CAR, band)) < 0.04
+
+
+@LAMPS
+def test_a_lamp_can_be_bent_with_its_lights(lamp):
+    whole = panels.thick(lamp) + panels.light_height(lamp)
+    for table, _ in panels.lights(CAR, lamp):
+        strain = whole / 2 / smallest_radius(lamp, table)
+        # the tail light goes round the corners of the tail: the README says to warm it first
+        assert strain < (0.09 if lamp.name == "tail_light" else 0.075)
 
 
 @pytest.mark.parametrize("window", CAR.windows, ids=[w.name for w in CAR.windows])
@@ -270,27 +286,38 @@ def test_unroll_keeps_a_cylinder_and_reports_a_sphere():
     assert strain > 0.01
 
 
-@LAMPS
-def test_the_lights_of_a_lamp_can_be_printed(lamp):
-    whole = panels.lit(CAR, lamp)
-    lights, under = panels.polygons(whole), panels._layers(CAR, lamp)[0]
-    assert len(lights) == len(lamp.lit)
-    for k, light in enumerate(lights):
-        kept = light.buffer(-P.MIN_STROKE / 2 + 1e-3).buffer(P.MIN_STROKE / 2)
-        assert kept.area > 0.95 * light.area  # nothing thinner than a line
-        assert all(light.distance(other) > P.MIN_GAP - 0.01 for other in lights[k + 1:])
-        assert under.contains(light)
-        assert light.distance(under.exterior) > panels.LIGHT_EDGE - 0.02
+@pytest.mark.parametrize("scale, headlight, tail_light", [
+    (18, 8, 1), (24, 8, 1), (32, 6, 1), (43, 3, 1), (64, 2, 0)])
+def test_the_lights_that_are_printed_can_be_printed(scale, headlight, tail_light):
+    car = replace(CAR, scale=scale)
+    for lamp, count in zip(car.lamps, (headlight, tail_light)):
+        shapes = [shape for _, shape in panels.lights(car, lamp)]
+        assert len(shapes) == count
+        assert panels.fits(car, lamp) == (count > 0)
+        for k, light in enumerate(shapes):
+            kept = light.buffer(-P.MIN_STROKE / 2 + 1e-3).buffer(P.MIN_STROKE / 2)
+            assert kept.area > 0.95 * light.area  # nothing thinner than a line
+            assert all(light.distance(other) > P.MIN_GAP - 1e-6 for other in shapes[k + 1:])
+            under = panels._layers(car, lamp)[0]
+            assert under.contains(light)
+            assert light.distance(under.exterior) > panels.LIGHT_EDGE - 0.02
 
 
 @LAMPS
 def test_a_lamp_changes_colour_where_its_lights_start(lamp):
     z, filament = panels.light_change(lamp)
     assert filament == lamp.colour and z == pytest.approx(panels.thick(lamp) + P.LAYER)
-    part = panels.pane(CAR, lamp)
-    assert part.bounding_box().size.Z == pytest.approx(panels.thick(lamp) + panels.LIGHT_T)
+    part, high = panels.pane(CAR, lamp), panels.light_height(lamp)
+    assert part.bounding_box().size.Z == pytest.approx(panels.thick(lamp) + high)
     above = part & Pos(0, 0, panels.thick(lamp) + 5) * Box(300, 300, 10)
-    assert above.volume == pytest.approx(panels.lit(CAR, lamp).area * panels.LIGHT_T, rel=0.02)
+    area = sum(shape.area for _, shape in panels.lights(CAR, lamp))
+    assert above.volume == pytest.approx(area * high, rel=0.02)
+
+
+def test_white_covers_the_black_glass():
+    for lamp in CAR.lamps:
+        if lamp.colour == "white":
+            assert panels.light_height(lamp) >= P.BAND_T
 
 
 def test_the_tail_light_leaves_the_ducktail_whole():
@@ -303,5 +330,5 @@ def test_the_tail_light_leaves_the_ducktail_whole():
 def test_the_lights_in_the_renders_lie_on_the_lamps():
     for lamp in CAR.lamps:
         lights = panels.lights_on_car(CAR, lamp)
-        assert len(lights.solids()) == len(lamp.lit)
+        assert len(lights.solids()) == len(panels.lights(CAR, lamp))
         assert lights.distance_to(body.full(CAR)) < 1e-3

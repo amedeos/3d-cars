@@ -54,10 +54,12 @@ class Lamp(Band):
 
     `lit` holds rectangles (s0, t0, s1, t1): s runs along the strip from 0 to 1, from the front
     to the rear of the left side, or from the right to the left across the car; t runs from the
-    lower edge (0) to the upper one (1).
+    lower edge (0) to the upper one (1). The most important ones come first: on a small model,
+    a light too close to one before it is left out.
     """
 
     colour: str = "white"
+    light_layers: int = 2
     lit: tuple[tuple[float, float, float, float], ...] = ()
 
 
