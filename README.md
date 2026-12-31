@@ -66,6 +66,8 @@ Write the two values into `HUB_CLR` in `src/cars3d/wheels.py` and `BEARING_CLR` 
 
 ## Assembly
 
+The figures show the parts of each step apart from the car. A red line leads from every part to its place. Where there is a left and a right part, they show the left one.
+
 You need a superglue gel, tweezers and some masking tape. Three rules:
 
 - **Try every part dry before you glue it.** Nothing needs force or heat. If a part does not go in, look for a rest of support or a thread of plastic first.
@@ -78,10 +80,14 @@ Let it cool down, and break the branches of the supports off by hand from outsid
 
 ### 2. The windows and the wing
 
+![The windows and the wing apart from the body](docs/step_windows.png)
+
 1. Bend each window into its pocket, press it in from the middle to the edges, and hold it for a minute. On the side windows, the slot for the mirror is in front, and the thin tip points to the rear. The small bevel on the edges faces the car.
 2. Glue the wing onto the step behind the rear window, with its straighter long edge towards the window. It reaches over the step on every side, most of all at the rear.
 
 ### 3. The trim
+
+![The trim of the nose and a sill apart from the body](docs/step_trim.png)
 
 1. Slide the **sensor bar** into the nose from the front. It has its shape already.
 2. Glue in the **grille**, the two **side vents** and the two **sills**.
@@ -91,11 +97,17 @@ All of them stand out of the body by 0.2 mm, like the trim of the real car.
 
 ### 4. The lamps
 
+![The light bar and the rear cladding apart from the tail](docs/step_tail.png)
+
+![The white piece and the black glass of a headlight, in the order in which they go in](docs/step_headlight.png)
+
 1. Slide the **light bar** into the tail from behind. It has its shape already, and must go in without force. Then take it out, put a thin line of glue on the floor of the pocket, and push it in again.
 2. Glue a **white piece** into the deep part of the pocket of each headlight. The two pieces are mirror images of each other: the map tells which one belongs on the left and which one on the right.
 3. Glue the **black glass** of the headlight over it. The long, thin tip points to the rear, along the fender. The white shows through the eight small windows.
 
 ### 5. The door mirrors
+
+![The arm, the housing and the glass of a mirror, in the order in which they plug together](docs/step_mirror.png)
 
 1. Push the longer tongue (5 mm) of an **arm** through the slot of the side window into the hole behind it, until the shoulders of the arm lie against the window. Seen from above, the arm steps towards the front of the car on its way out: if it steps to the rear, turn it over. The arms are the same for both sides.
 2. Push the **housing** onto the short tongue. Its flat side looks to the rear. The two housings are mirror images too, and the wrong one also goes onto the arm, but upside down. Check before you glue: the hole is nearer to the lower edge of the housing.
@@ -105,10 +117,14 @@ A drop of glue in each hole is enough.
 
 ### 6. The wheels and the chassis
 
+![An axle, a rim and a tyre apart from the chassis](docs/step_wheels.png)
+
 1. Glue each rim into a tyre from behind, until its flange stops. The rough side of the tyre looks outwards, with the spokes, and the rim goes in from the smooth side.
 2. Push the axles through the bearings of the chassis.
 3. Push a wheel onto each end, as far as it goes. The wheels sit tight; use a drop of glue if they come off.
 4. Put the body over the chassis. The keys beside the front axle find their slots. Try it dry, turn the wheels, and glue it at the very end.
+
+![The body over the chassis, and the aerial over the roof](docs/step_body.png)
 
 ### 7. The aerial
 
