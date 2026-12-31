@@ -90,6 +90,30 @@ def test_the_supports_stand_where_the_design_has_them(guide):
             assert box.min.Z > bed - 1.5 and z - bed < max(zones[k][5] for k in inside) + 1
             reached |= set(inside)
     assert len(reached) == len(zones)
+    # the second row in the rear arches, where the axle goes: on both sides, behind the trees
+    arches = pieces(guide["supports"])["supports in the arches"].parts
+    inner = [box.center() for box in (part.bounding_box() for part, _ in arches)
+             if abs(box.center().Y) < 30]
+    assert {np.sign(c.Y) for c in inner} == {-1, 1}
+    assert all(abs(c.X - CAR.mm(CAR.axles[1])) < 20 for c in inner)
+
+
+def test_the_rim_goes_into_the_tyre_from_behind(guide):
+    # and not from outside: its flange stops at the back of the tyre
+    wheel = pieces(guide["wheels"])
+    out = {name: -piece.move[1] for name, piece in wheel.items()}  # to the left, off the car
+    assert out["axle"] < out["rim"] < out["tyre"]
+    assert wheel["tyre"].onto == wheel["rim"].move and wheel["rim"].onto == wheel["axle"].move
+
+
+def test_the_left_parts_are_on_the_left_side(guide):
+    for figure in guide.values():
+        for name, piece in pieces(figure).items():
+            if name.endswith("left") or name in ("arm", "housing", "glass", "white piece",
+                                                 "black glass", "tyre", "rim"):
+                assert all(part.bounding_box().max.Y < 0 for part, _ in piece.parts), name
+            if name.endswith("right"):
+                assert all(part.bounding_box().min.Y > 0 for part, _ in piece.parts), name
 
 
 def test_the_readme_shows_every_figure(guide):

@@ -145,6 +145,9 @@ TREE = (((0, 0), (0, 2.0), 1.6, 1.3), ((0, 2.0), (6.0, 11.5), 1.1, 0.9),
         ((3.6, 17.0), (1.0, 1), 0.5, 0.35), ((3.6, 17.0), (2.8, 1), 0.5, 0.35),
         ((3.6, 17.0), (4.8, 1), 0.5, 0.35), ((8.6, 15.5), (6.8, 1), 0.5, 0.35),
         ((8.6, 15.5), (8.8, 1), 0.5, 0.35), ((8.6, 15.5), (11.0, 1), 0.5, 0.35))
+# and the second row in a rear arch, further in: its height over the bed where it starts and ends,
+# counted from the middle of the arch, and how far it stands from the middle of the car (mm)
+INNER, INNER_Y = ((-11.0, 14.5), (17.0, 5.0)), 27.0
 
 
 def _limb(start, end, thick: float, thin: float) -> Part:
@@ -157,8 +160,8 @@ def _limb(start, end, thick: float, thin: float) -> Part:
 
 
 def _supports(car: Car, body: Coloured) -> Figure:
-    """The body on the bed with its organic supports: a tree in every arch, and low rows of
-    twigs along the edges of the nose and of the tail."""
+    """The body on the bed with its organic supports: a tree in every arch, a second row further
+    in in the rear arches, and low rows of twigs along the edges of the nose and of the tail."""
     from .shell import _edge
 
     floor, half = body[0].bounding_box().min.Z, car.mm(car.width) / 2
@@ -172,8 +175,14 @@ def _supports(car: Car, body: Coloured) -> Figure:
             up = top if height == 1 else floor + height
             lean = 2.5 * (up - floor) / (z + r - floor)  # the crown stands further in
             return x + side * across, lean - half + 1.0, up
-        trees += [(_limb(at(start, side), at(end, side), thick, thin), "support")
-                  for side in (1, -1) for start, end, thick, thin in TREE]
+        tree = [_limb(at(start, side), at(end, side), thick, thin)
+                for side in (1, -1) for start, end, thick, thin in TREE]
+        if x > car.mm(car.length) / 2:
+            (x0, high), (x1, low) = INNER
+            tree += [_limb((x + k, -INNER_Y, floor),
+                           (x + k, -INNER_Y, floor + np.interp(k, (x0, x1), (high, low))), 0.8, 0.4)
+                     for k in np.linspace(x0, x1, 9)]
+        trees += [(part, "support") for one in tree for part in (one, _left(one))]
     surface = skin(car)
     for view, row in rows.items():
         for a in np.arange(-44, 45, 2.0):
@@ -189,7 +198,7 @@ def _supports(car: Car, body: Coloured) -> Figure:
         Piece("supports under the nose", tuple(rows["around_front"]), (0, 0, 0), label=(0, 1),
               line="none"),
         Piece("under the tail", tuple(rows["around_rear"]), (0, 0, 0), label=(1, 0), line="none")),
-        9, 240, whole=True, note="Organic supports, orange only here. On the right side too.")
+        9, 240, whole=True, note="Also on the right side. In both rear arches, a second row stands further in.")
 
 
 def _along(car: Car, far: float) -> tuple[float, float, float]:
