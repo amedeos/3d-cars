@@ -78,7 +78,7 @@ You need a superglue gel, tweezers and some masking tape. Three rules:
 
 ![Where the supports of the body stand](docs/step_supports.png)
 
-Let it cool down, and break the branches of the supports off by hand from outside. They stand in the four arches, and under the edge at the nose and at the tail. The figure shows where, but not their true shape: they look like thin trees. Pliers help in the arches.
+Let it cool down, and break the branches of the supports off by hand from outside. They stand in the four arches, and under the edge at the nose and at the tail. They are organic supports: a thin tree in every arch, and low rows of twigs under the two edges. In the figure they are orange; on the print they have the colour of the body. Pliers help in the arches.
 
 ### 2. The windows and the wing
 

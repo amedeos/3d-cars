@@ -7,12 +7,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from build123d import Box, Cylinder, Part, Plane, Pos
+from build123d import Box, Part, Plane, Pos, Solid
 from PIL import Image, ImageDraw, ImageFont
 
 from . import bar, chassis, fin, mirror, panels, wheels
 from .car import Car
 from .render import _meshes, _vertices, fit, render
+from .skin import skin
 
 # the body is lighter than in reality: black parts show on it
 COLOURS = {"black": (0.13, 0.13, 0.14), "grey": (0.72, 0.73, 0.75), "white": (0.97, 0.97, 0.95),
@@ -94,13 +95,15 @@ def figures(car: Car, body: Part) -> list[Figure]:
     return [
         _supports(car, shell),
         Figure("windows", (shell,), (
-            Piece("side window right", windows[2:3], (-4, 62, 8), label=(0, -1)),
+            # its place is behind the roof: a line would end on the wrong spot
+            Piece("side window right", windows[2:3], (-4, 62, 8), label=(0, -1), line="none"),
             Piece("windscreen", windows[:1], (-20, 0, 26)),
             Piece("rear window", windows[1:2], (12, 0, 30), label=(0, -1)),
             Piece("side window left", windows[3:4], (0, -40, 0)),
             # its trailing edge hangs over the seat: the line goes to the middle
             Piece("wing", windows[4:], (34, 0, 22), label=(1, 0), line="middle")),
-            38, 246, whole=True),
+            38, 246, whole=True,
+            note="Side window right: on the far side of the car, in the same way."),
         Figure("trim", (shell, *windows), (
             Piece("sensor bar", tuple(bar.on_car(car, sensors)), (-24, 0, 0), label=(-1, 0)),
             Piece("grille", (black("grille"),), (-34, 0, -4), label=(-1, 0)),
@@ -134,27 +137,59 @@ def figures(car: Car, body: Part) -> list[Figure]:
     ]
 
 
+# An organic support in an arch, as PrusaSlicer 2.9.8 builds it: limbs from a point to another one,
+# (x, height) with their radii. x counts from the middle of the arch, and a height above 1 is one
+# in mm; 0 is the bed and 1 the arch. The other half is the mirror image.
+TREE = (((0, 0), (0, 2.0), 1.6, 1.3), ((0, 2.0), (6.0, 11.5), 1.1, 0.9),
+        ((6.0, 11.5), (3.6, 17.0), 0.8, 0.6), ((6.0, 11.5), (8.6, 15.5), 0.8, 0.6),
+        ((3.6, 17.0), (1.0, 1), 0.5, 0.35), ((3.6, 17.0), (2.8, 1), 0.5, 0.35),
+        ((3.6, 17.0), (4.8, 1), 0.5, 0.35), ((8.6, 15.5), (6.8, 1), 0.5, 0.35),
+        ((8.6, 15.5), (8.8, 1), 0.5, 0.35), ((8.6, 15.5), (11.0, 1), 0.5, 0.35))
+
+
+def _limb(start, end, thick: float, thin: float) -> Part:
+    """A branch between two points."""
+    start, end = np.array(start, float), np.array(end, float)
+    way = end - start
+    way *= 1 + 0.4 * thin / np.linalg.norm(way)  # a little into the next one
+    return Part() + Solid.make_cone(thick, thin, float(np.linalg.norm(way)),
+                                    Plane(origin=tuple(start), z_dir=tuple(way)))
+
+
 def _supports(car: Car, body: Coloured) -> Figure:
-    """The body on the bed, with pillars where PrusaSlicer builds its branches."""
-    floor, pillars = body[0].bounding_box().min.Z, {"arch": [], "nose": []}
-    half = car.mm(car.width) / 2
+    """The body on the bed with its organic supports: a tree in every arch, and low rows of
+    twigs along the edges of the nose and of the tail."""
+    from .shell import _edge
 
-    def pillar(x: float, y: float, top: float) -> Coloured:
-        height = top - floor
-        return Pos(x, y, floor + height / 2) * Cylinder(0.9, height), "support"
-
+    floor, half = body[0].bounding_box().min.Z, car.mm(car.width) / 2
+    trees, rows = [], {"around_front": [], "around_rear": []}
     for x, z, r in car.arches:
-        for step in (-5, 0, 5):
-            pillars["arch"].append(pillar(car.mm(x) + step, 4 - half, car.mm(z + r) - 0.4))
-    for y in (-18, -6, 6, 18):
-        pillars["nose"].append(pillar(2.0, y, car.mm(car.lines[0][-1])))
+        x, z, r = car.mm(x), car.mm(z), car.mm(r)
+
+        def at(point, side, x=x, z=z, r=r):
+            across, height = point
+            top = z + np.sqrt(r**2 - across**2) - 0.3
+            up = top if height == 1 else floor + height
+            lean = 2.5 * (up - floor) / (z + r - floor)  # the crown stands further in
+            return x + side * across, lean - half + 1.0, up
+        trees += [(_limb(at(start, side), at(end, side), thick, thin), "support")
+                  for side in (1, -1) for start, end, thick, thin in TREE]
+    surface = skin(car)
+    for view, row in rows.items():
+        for a in np.arange(-44, 45, 2.0):
+            x, y, _ = getattr(surface, view)(a, floor + 6)
+            inwards = 1.2 if view == "around_front" else -1.2
+            top = _edge(car, x + inwards)
+            if top - floor > 0.5:
+                row.append((_limb((x + inwards, 0.97 * y, floor), (x + inwards, 0.97 * y, top),
+                                  0.7, 0.4), "support"))
     bed = Pos(car.mm(car.length) / 2, 0, floor - 1) * Box(car.mm(car.length) + 24, 2 * half + 24, 2)
     return Figure("supports", ((bed, "bed"), body), (
-        Piece("supports in the arches", tuple(pillars["arch"]), (0, 0, 0), label=(0, 1),
+        Piece("supports in the arches", tuple(trees), (0, 0, 0), label=(0, 1), line="none"),
+        Piece("supports under the nose", tuple(rows["around_front"]), (0, 0, 0), label=(0, 1),
               line="none"),
-        Piece("supports under the nose", tuple(pillars["nose"]), (0, 0, 0), label=(0, 1),
-              line="none")), 10, 226, whole=True,
-        note="Also in the arches of the right side and under the edge of the tail.")
+        Piece("under the tail", tuple(rows["around_rear"]), (0, 0, 0), label=(1, 0), line="none")),
+        9, 240, whole=True, note="Organic supports, orange only here. On the right side too.")
 
 
 def _along(car: Car, far: float) -> tuple[float, float, float]:

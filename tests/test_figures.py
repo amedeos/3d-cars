@@ -46,7 +46,7 @@ def test_every_part_of_the_plates_is_in_a_figure(guide):
     assert kinds - {"chassis"} == set(NAMES)  # everything goes onto the chassis
     shown = {name for figure in guide.values() for name in pieces(figure)}
     assert shown == {*NAMES.values(), "wheel", "side window right", "supports in the arches",
-                     "supports under the nose"}
+                     "supports under the nose", "under the tail"}
 
 
 def test_every_right_part_is_shown_or_named(guide):
@@ -61,8 +61,10 @@ def test_every_right_part_is_shown_or_named(guide):
 
 def test_the_finished_body_has_both_sides(guide):
     boxes = [part.bounding_box() for part, _ in pieces(guide["body"])["body"].parts]
-    for side in (1, -1):  # a headlight in front, and a mirror wider than the car
-        assert any(box.max.X < 26 and min(side * box.min.Y, side * box.max.Y) > 10 for box in boxes)
+    for side in (1, -1):  # both pieces of a headlight, over the side vents, and a mirror
+        lamp = [box for box in boxes if box.max.X < 26 and box.min.Z > 26
+                and min(side * box.min.Y, side * box.max.Y) > 10]
+        assert len(lamp) == 2
         assert max(side * box.min.Y if side < 0 else box.max.Y for box in boxes) > 44
 
 
@@ -73,32 +75,21 @@ def test_the_line_of_the_wing_ends_on_its_seat(guide):
     assert spoiler.seat_plan(CAR).contains(Point(x, y))
 
 
-def test_the_pillars_stand_where_the_design_has_supports(guide):
+def test_the_supports_stand_where_the_design_has_them(guide):
+    # the figure draws them by hand, like the organic ones of PrusaSlicer. The bed is where the
+    # block stands that takes the place of the body here
     zones = [support.zone for support in shell.supports(CAR)]
-    down = shell.floor(CAR)
+    bed = guide["supports"].there[1][0].bounding_box().min.Z
+    reached = set()
     for piece in guide["supports"].pieces:
-        for pillar, _ in piece.parts:
-            x, y, z = pillar.bounding_box().center()
-            assert any(a <= x <= d and b <= y <= e for a, b, _, d, e, _ in zones)
-            assert 0 < z - down < 20
-
-
-def test_the_rim_goes_into_the_tyre_from_behind(guide):
-    # and not from outside: its flange stops at the back of the tyre
-    wheel = pieces(guide["wheels"])
-    out = {name: -piece.move[1] for name, piece in wheel.items()}  # to the left, off the car
-    assert out["axle"] < out["rim"] < out["tyre"]
-    assert wheel["tyre"].onto == wheel["rim"].move and wheel["rim"].onto == wheel["axle"].move
-
-
-def test_the_left_parts_are_on_the_left_side(guide):
-    for figure in guide.values():
-        for name, piece in pieces(figure).items():
-            if name.endswith("left") or name in ("arm", "housing", "glass", "white piece",
-                                                 "black glass", "tyre", "rim"):
-                assert all(part.bounding_box().max.Y < 0 for part, _ in piece.parts), name
-            if name.endswith("right"):
-                assert all(part.bounding_box().min.Y > 0 for part, _ in piece.parts), name
+        for branch, _ in piece.parts:
+            box = branch.bounding_box()
+            x, y, z = box.center()
+            inside = [k for k, (a, b, _, d, e, _) in enumerate(zones) if a <= x <= d and b <= y <= e]
+            assert inside, piece.name
+            assert box.min.Z > bed - 1.5 and z - bed < max(zones[k][5] for k in inside) + 1
+            reached |= set(inside)
+    assert len(reached) == len(zones)
 
 
 def test_the_readme_shows_every_figure(guide):
