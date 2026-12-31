@@ -8,7 +8,7 @@ The first car is a **Hyundai Ioniq 6, model year 2023, in Nocturne Gray Metallic
 
 ![The model from the rear](docs/car_rear.png)
 
-**Status:** the model is complete and every plate passes the checks in PrusaSlicer, but **nobody has printed it yet**. Print the fit gauge first, and then one plate at a time, in the order of the table. The front, the rear and the lids come from three-quarter photos, and will be compared with the real car at the beginning of 2027.
+**Status:** the model is complete and every plate passes the checks in PrusaSlicer. **The first print is under way** (see [below](#the-first-print)). Print the fit gauge first, and then one plate at a time, in the order of the table. The front, the rear and the lids come from three-quarter photos, and will be compared with the real car at the beginning of 2027.
 
 ## Requirements and commands
 
@@ -63,6 +63,18 @@ Many of the small parts look alike. Take them off the sheet one by one, with the
 - **The holes in the wall** are the bearings, with 0.10, 0.15, 0.20 and 0.30 mm. Take the first column in which the axle turns freely.
 
 Write the two values into `HUB_CLR` in `src/cars3d/wheels.py` and `BEARING_CLR` in `src/cars3d/chassis.py`, and run `export` and `slice` again. The door mirrors follow the bearings. The model uses 0.15 mm for both: that is what the first gauge gave, column 3 for the hubs and column 2 for the bearings. Your printer may give other values.
+
+## The first print
+
+Printed on a Prusa MK4 in Prusament PETG, since 31 December 2026.
+
+![The fit gauge and its piece of axle](docs/photos/fit_gauge.jpg)
+
+The fit gauge gave 0.15 mm for the hubs (column 3) and for the bearings (column 2).
+
+![The chassis, two axles and four tyres on the print sheet](docs/photos/running_gear.jpg)
+
+The running gear: the chassis, two axles and four tyres, as they came off the printer. The axle turns freely in its bearings.
 
 ## Assembly
 
