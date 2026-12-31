@@ -12,7 +12,7 @@ def block(x, y, z=2.0):
 def test_placed_parts_lie_on_the_bed_and_keep_their_distance():
     plate = Plate("p", "black", (Item("a", block(100, 40), copies=3), Item("b", block(60, 80))))
     objects = placed(plate)
-    assert [o.name for o in objects] == ["b", "a 1", "a 2", "a 3"]
+    assert [o.name for o in objects] == ["a 1", "a 2", "a 3", "b"]
     boxes = [o.part.bounding_box() for o in objects]
     for bb in boxes:
         assert bb.min.X >= -1e-6 and bb.min.Y >= -1e-6 and abs(bb.min.Z) < 1e-6

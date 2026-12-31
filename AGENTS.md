@@ -45,6 +45,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 - **Assembly must be simple** (the owner's rule, 30 December 2026). No step may need heat, force or special skill. First choice: a part prints in its real shape and drops into place, if it can stand on the bed without support. Second choice: split it into simple pieces. A flat piece may bend only if it bends cold: its faces stretch by 4 % at most.
 - **Colours by part.** Use an M600 only on small parts: nearly flat ones that print face up (the rims), or ones where a level line of colour is the design (the light bar). On the body it would draw horizontal stripes.
 - **The slicer grid.** Every flat horizontal face lies on a layer boundary. Walls are a whole number of lines. Raised details are at least 85 % of a line wide, and grooves at least one line.
+- **A plate is compact and in the middle of the bed** (`layout.py`): the bed is warmest there, and the owner publishes the plates. The parts keep their direction, and stay 6 mm apart.
 - **No supports.** The proof is a second slice with automatic supports turned on: it must create none. A part that the owner has excepted lists its overhangs in `Item.supports`: the supports must reach each of them, and neither they nor the probe may put any outside the zones. Do not add an overhang without asking.
 - **Do the difficult geometry before OCCT**, in numpy or shapely. The inside of a shell comes from the same function as the outside, with the wall taken off, not from an OCCT offset.
 - **Tolerances come from a printed gauge**, not from a guess.
@@ -89,7 +90,8 @@ uv run cars3d render [--scale N]    # PNG previews
 | `wheels.py` | Tyres, rims (`spokes()`, one fifth of the rim as numbers; black, then grey after one M600), axles; `on_car()` for the renders |
 | `chassis.py` | The floor with the bearings of the axles, the slots for the axles in the body (`tunnels()`), and the fit gauge |
 | `shell.py` | The body as it prints (`make_body()`, `print_pose()`): hollow, with a vault inside (`SLOPE`, 50°: at 45° PrusaSlicer wants support under its ridge at 0.2 mm layers) and a room for each wheel; `supports()`, its overhangs |
-| `plate.py` | `Item` (a part in its print pose, with copies, the bridges it must print and its supports), `Support` (an overhang: the `zone` where support may be, and `reach`, the box just under it where support must arrive), `Plate` (one print job: start filament, colour changes, print profile, ironing; it refuses what cannot print), `placed()` (rows of `Placed` objects on the bed) |
+| `plate.py` | `Item` (a part in its print pose, with copies, the bridges it must print and its supports), `Support` (an overhang: the `zone` where support may be, and `reach`, the box just under it where support must arrive), `Plate` (one print job: start filament, colour changes, print profile, ironing; it refuses what cannot print), `placed()` (the `Placed` objects on the bed) |
+| `layout.py` | Where the parts of a plate lie: close together round the middle of the bed, by their true outlines (`shadow()`, `pack()`) |
 | `kit.py` | `plates(car)`: everything to print, in order |
 | `export.py` | Checks, STL files, 3MF plates with the M600s, `plan.json` |
 | `slicer.py` | PrusaSlicer CLI: M600s, supports and bridges against `plan.json`; a plate that passes becomes a project |

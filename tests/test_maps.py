@@ -1,22 +1,14 @@
 from xml.etree import ElementTree
 
-import pytest
-from build123d import Box, Cylinder, Pos
+from build123d import Box, Cylinder
 
-from cars3d.maps import outline, plate_map
+from cars3d.maps import plate_map
 from cars3d.plate import Item, Plate
 
 SVG = "{http://www.w3.org/2000/svg}"
 PLATE = Plate("trial_black", "black", (
     Item("long_left", Box(60, 5, 1)), Item("pin", Cylinder(3, 2), copies=2),
     Item("frame", Box(20, 20, 1) - Box(10, 10, 5))))
-
-
-def test_an_outline_is_the_shadow_of_the_part():
-    part = Pos(5, 0, 0) * Box(10, 4, 1) + Pos(5, 0, 2) * Box(4, 10, 3)
-    assert outline(part).area == pytest.approx(10 * 4 + 4 * 6, rel=0.01)
-    ring = outline(Box(20, 20, 1) - Box(10, 10, 5))
-    assert ring.area == pytest.approx(300, rel=0.01)  # the hole stays open
 
 
 def test_a_map_names_every_part_and_every_copy():
