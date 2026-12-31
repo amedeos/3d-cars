@@ -76,9 +76,13 @@ The fit gauge gave 0.15 mm for the hubs (column 3) and for the bearings (column 
 
 The running gear: the chassis, two axles and four tyres, as they came off the printer. The axle turns freely in its bearings.
 
+![The four rims on the print sheet, black with light grey spokes](docs/photos/rims.jpg)
+
+The rims, as they came off the printer: black, and then grey after one colour change. The spokes are in Urban Grey here, which is lighter than the grey of the table. The thin threads between them are stringing, which is common with PETG: clean them off before you put the wheels together.
+
 ![The chassis with its axles and four wheels](docs/photos/wheels.jpg)
 
-The wheels on the chassis, put together without glue: the rims hold in the tyres, and the wheels on the axles. The spokes are in Urban Grey here, which is lighter than the grey of the table.
+The wheels on the chassis, put together without glue: the rims hold in the tyres, and the wheels on the axles.
 
 ## Assembly
 
