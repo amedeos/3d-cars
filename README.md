@@ -84,6 +84,14 @@ The rims, as they came off the printer and **before cleaning**: black, and then 
 
 The wheels on the chassis, put together without glue: the rims hold in the tyres, and the wheels on the axles.
 
+![The windows, the wing and the small parts of the mirrors, with a blob on the windscreen](docs/photos/glass_before.jpg)
+
+The windows, the wing, and the arms and glasses of the mirrors, as they came off the printer and **before cleaning**. This plate is ironed, and PETG sticks to the hot nozzle: it left a blob on the edge of the windscreen, just where the ironing ends, and thin threads on the faces.
+
+![The same parts without the blob](docs/photos/glass_after.jpg)
+
+The same parts after some cleaning: the blob is gone, and so are most of the threads.
+
 ## Assembly
 
 The figures show the parts of each step apart from the car. A red line leads from every part to its place. Where they show only the left part of a pair, the right one goes in the same way, as a mirror image.
