@@ -78,7 +78,7 @@ The running gear: the chassis, two axles and four tyres, as they came off the pr
 
 ![The four rims on the print sheet, black with light grey spokes](docs/photos/rims.jpg)
 
-The rims, as they came off the printer: black, and then grey after one colour change. The spokes are in Urban Grey here, which is lighter than the grey of the table. The thin threads between them are stringing, which is common with PETG: clean them off before you put the wheels together.
+The rims, as they came off the printer and **before cleaning**: black, and then grey after one colour change. The spokes are in Urban Grey here, which is lighter than the grey of the table. The thin threads between them are stringing, which is common with PETG. They must come off before the assembly (see [step 6](#6-the-wheels-and-the-chassis)); the next photo shows the rims after cleaning.
 
 ![The chassis with its axles and four wheels](docs/photos/wheels.jpg)
 
@@ -143,10 +143,11 @@ A drop of glue in each hole is enough.
 
 ![An axle, a rim and a tyre apart from the chassis](docs/step_wheels.png)
 
-1. Push each rim into a tyre from behind, until its flange stops. The rough side of the tyre looks outwards, with the spokes, and the rim goes in from the smooth side.
-2. Push the axles through the bearings of the chassis.
-3. Push a wheel onto each end, as far as it goes. In the first print the rims and the wheels held without glue. If yours come off, use a small drop, and keep it away from the bearings.
-4. Put the body over the chassis. The keys beside the front axle find their slots. Try it dry, turn the wheels, and glue it at the very end.
+1. Clean the stringing off the rims: pull the threads between the spokes out with tweezers, brush the face with a stiff toothbrush, and make sure that the hole for the axle is free.
+2. Push each rim into a tyre from behind, until its flange stops. The rough side of the tyre looks outwards, with the spokes, and the rim goes in from the smooth side.
+3. Push the axles through the bearings of the chassis.
+4. Push a wheel onto each end, as far as it goes. In the first print the rims and the wheels held without glue. If yours come off, use a small drop, and keep it away from the bearings.
+5. Put the body over the chassis. The keys beside the front axle find their slots. Try it dry, turn the wheels, and glue it at the very end.
 
 ![The body over the chassis](docs/step_body.png)
 
