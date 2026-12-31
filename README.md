@@ -92,6 +92,10 @@ The windows, the wing, and the arms and glasses of the mirrors, as they came off
 
 The same parts after some cleaning: the blob is gone, and so are most of the threads.
 
+![The black trim, the glass of the headlights, the sensor bar and the aerial on the print sheet](docs/photos/trim_before.jpg)
+
+The black trim with the glass of the headlights, the curved sensor bar and the small aerial, also **before cleaning**.
+
 ## Assembly
 
 The figures show the parts of each step apart from the car. A red line leads from every part to its place. Where they show only the left part of a pair, the right one goes in the same way, as a mirror image.
