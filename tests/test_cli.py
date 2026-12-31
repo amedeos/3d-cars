@@ -2,7 +2,7 @@ import pytest
 from build123d import Box, Pos
 from PIL import Image
 
-from cars3d import export, kit, main, render
+from cars3d import export, figures, kit, main, render
 from cars3d.ioniq6 import IONIQ6
 from cars3d.plate import Item, Plate
 
@@ -28,6 +28,7 @@ def test_export_and_render(monkeypatch, tmp_path):
     monkeypatch.setattr(export, "plates", lambda car: small)
     monkeypatch.setattr(render, "car_items", lambda car: [(box, "anthracite")])
     monkeypatch.setattr(render, "VIEWS", {"front": {"size": (300, 160)}})
+    monkeypatch.setattr(figures, "complete", lambda car: False)  # they need the whole car
     assert run(monkeypatch, tmp_path, "export") == 0
     assert run(monkeypatch, tmp_path, "render") == 0
     images = sorted(path.name for path in (tmp_path / "out/ioniq6_24/render").glob("*.png"))

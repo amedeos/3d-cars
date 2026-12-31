@@ -99,6 +99,16 @@ def fit(pts, size, elev, azim, target=None, distance=None) -> float:
     return (1 - 2 * MARGIN) * min(size[0] / 2 / spread_x, size[1] / 2 / spread_y)
 
 
+def projection(eye, rot, focal: float, size):
+    """The function that turns points (n, 3) into pixels (n, 2) of an image of `size`: for lines
+    and names over a render()."""
+    def pixels(points) -> np.ndarray:
+        cam = (np.atleast_2d(np.asarray(points, float)) - eye) @ rot.T
+        return np.column_stack([size[0] / 2 - focal * cam[:, 0] / cam[:, 2],
+                                size[1] / 2 + focal * cam[:, 1] / cam[:, 2]])
+    return pixels
+
+
 BATCH = 3_000_000  # pixels that _raster() looks at in one go: about 0.5 GB of memory
 
 
@@ -158,6 +168,7 @@ def render(items, path, elev=ELEV, azim=AZIM, zoom=1.0, size=SIZE, ss=2, target=
     focal: the focal length at zoom 1, in pixels of the image; None fits the object into
     the image (fit()). gif() gives every frame the same one, so the object keeps its size.
     meshes: _meshes(items) made already (gif() tessellates a turn's items only once).
+    Returns the projection() of the image.
     """
     meshes = _meshes(items, tolerance) if meshes is None else meshes
     pts = _vertices(meshes)
@@ -165,6 +176,7 @@ def render(items, path, elev=ELEV, azim=AZIM, zoom=1.0, size=SIZE, ss=2, target=
     w, h = size[0] * ss, size[1] * ss
     if focal is None:
         focal = fit(pts, size, elev, azim, target, distance)
+    pixels = projection(eye, rot, focal * zoom, size)
     focal *= ss * zoom
 
     light = rot.T @ np.array([-0.45, 0.65, 0.62])
@@ -205,6 +217,7 @@ def render(items, path, elev=ELEV, azim=AZIM, zoom=1.0, size=SIZE, ss=2, target=
     out = np.where(hit[..., None], img, np.broadcast_to(bg, img.shape))
     out = (np.clip(out, 0, 1) * 255).astype(np.uint8)
     Image.fromarray(out).resize(size, Image.LANCZOS).save(path)
+    return pixels
 
 
 def gif(frames_items, path, duration=80, per_frame=None, bounce=True, **kw):
@@ -286,11 +299,13 @@ def car_items(car: Car) -> list:
 
 
 def images(car: Car, out: Path = OUT):
-    """Every image of a car, each path as soon as it is written: the car from VIEWS, every
-    plate, and a map of it with the names of its parts."""
+    """Every image of a car, each path as soon as it is written: the car from VIEWS, the
+    figures of the assembly guide, every plate, and a map of it with the names of its parts."""
+    from . import figures
     from .kit import plates
     from .maps import plate_map
     from .plate import placed
+    from .shell import make_body
 
     folder = out / car.folder / "render"
     folder.mkdir(parents=True, exist_ok=True)
@@ -300,6 +315,8 @@ def images(car: Car, out: Path = OUT):
         path = folder / f"car_{name}.png"
         render(items, path, meshes=meshes, **view)
         yield path
+    if figures.complete(car):
+        yield from figures.write(car, make_body(car), folder)
     for plate in plates(car):
         path = folder / f"plate_{plate.name}.png"
         render([(item.part, plate.filament) for item in placed(plate)], path, elev=40)
