@@ -5,8 +5,9 @@ import numpy as np
 import pytest
 from build123d import Box, Pos
 from PIL import Image
+from shapely import Point
 
-from cars3d import figures
+from cars3d import figures, shell, spoiler
 from cars3d.figures import INK, SIZE, Figure, Piece
 from cars3d.ioniq6 import IONIQ6 as CAR
 
@@ -24,7 +25,9 @@ NAMES = {
 @pytest.fixture(scope="module")
 def guide() -> dict[str, Figure]:
     """The figures of the car, with a block for the slow body."""
-    return {figure.name: figure for figure in figures.figures(CAR, Box(200, 78, 50))}
+    low = min(row[-1] for row in CAR.lines) / CAR.scale
+    body = Pos(100, 0, low + 25) * Box(200, 78, 50)
+    return {figure.name: figure for figure in figures.figures(CAR, body)}
 
 
 def pieces(figure: Figure) -> dict[str, Piece]:
@@ -42,7 +45,42 @@ def test_every_part_of_the_plates_is_in_a_figure(guide):
              for item in plate.items if plate.name != "fit_gauge_black"}
     assert kinds - {"chassis"} == set(NAMES)  # everything goes onto the chassis
     shown = {name for figure in guide.values() for name in pieces(figure)}
-    assert shown == {*NAMES.values(), "wheel"}
+    assert shown == {*NAMES.values(), "wheel", "side window right", "supports in the arches",
+                     "supports under the nose"}
+
+
+def test_every_right_part_is_shown_or_named(guide):
+    for name, figure in guide.items():
+        lefts = [piece for piece in pieces(figure) if piece.endswith(" left")]
+        for left in lefts:
+            right = left.replace(" left", " right")
+            assert right in pieces(figure) or right in figure.note.lower(), (name, right)
+    for name in ("headlight", "mirror"):  # all their parts are left ones
+        assert "right one in the same way" in guide[name].note
+
+
+def test_the_finished_body_has_both_sides(guide):
+    boxes = [part.bounding_box() for part, _ in pieces(guide["body"])["body"].parts]
+    for side in (1, -1):  # a headlight in front, and a mirror wider than the car
+        assert any(box.max.X < 26 and min(side * box.min.Y, side * box.max.Y) > 10 for box in boxes)
+        assert max(side * box.min.Y if side < 0 else box.max.Y for box in boxes) > 44
+
+
+def test_the_line_of_the_wing_ends_on_its_seat(guide):
+    wing = pieces(guide["windows"])["wing"]
+    points = np.array([tuple(v) for v in wing.parts[0][0].vertices()])
+    x, y, _ = figures._anchor(points, np.array(wing.move), wing.line)
+    assert spoiler.seat_plan(CAR).contains(Point(x, y))
+
+
+def test_the_pillars_stand_where_the_design_has_supports(guide):
+    zones = [support.zone for support in shell.supports(CAR)]
+    down = shell.floor(CAR)
+    for piece in guide["supports"].pieces:
+        for pillar, _ in piece.parts:
+            x, y, z = pillar.bounding_box().center()
+            assert any(a <= x <= d and b <= y <= e for a, b, _, d, e, _ in zones)
+            assert 0 < z - down < 20
 
 
 def test_the_rim_goes_into_the_tyre_from_behind(guide):
@@ -59,6 +97,8 @@ def test_the_left_parts_are_on_the_left_side(guide):
             if name.endswith("left") or name in ("arm", "housing", "glass", "white piece",
                                                  "black glass", "tyre", "rim"):
                 assert all(part.bounding_box().max.Y < 0 for part, _ in piece.parts), name
+            if name.endswith("right"):
+                assert all(part.bounding_box().min.Y > 0 for part, _ in piece.parts), name
 
 
 def test_the_readme_shows_every_figure(guide):

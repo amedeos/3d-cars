@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from build123d import Part, Plane
+from build123d import Box, Cylinder, Part, Plane, Pos
 from PIL import Image, ImageDraw, ImageFont
 
 from . import bar, chassis, fin, mirror, panels, wheels
@@ -16,10 +16,11 @@ from .render import _meshes, _vertices, fit, render
 
 # the body is lighter than in reality: black parts show on it
 COLOURS = {"black": (0.13, 0.13, 0.14), "grey": (0.72, 0.73, 0.75), "white": (0.97, 0.97, 0.95),
-           "red": (0.80, 0.10, 0.12)}
+           "red": (0.80, 0.10, 0.12), "support": (0.95, 0.55, 0.10), "bed": (0.86, 0.86, 0.88)}
 BODY = (0.62, 0.64, 0.67)
 SIZE = (1000, 600)
 LINE, INK, TEXT, HALO = 2, (176, 0, 32), 22, 4  # pixels
+NOTE = (60, 60, 64)
 AWAY = 14  # from a part to its name (pixels)
 MARGIN = 0.80  # the parts of the step fill this share of the image
 
@@ -36,7 +37,8 @@ class Piece:
     onto: tuple[float, float, float] = (0, 0, 0)  # the move of the part to which it goes
     label: tuple[int, int] | None = None  # which way its name lies: right, down. Else: outwards
     # where its line starts and ends: "outside", in the middle of the side that shows; "tip", at the
-    # end that goes in first; "axis", in the middle of that end; or no line
+    # end that goes in first; "axis", in the middle of that end; "middle", in the middle of the
+    # part; or "none"
     line: str = "outside"
 
 
@@ -48,6 +50,8 @@ class Figure:
     elev: float
     azim: float
     whole: bool = False  # show the whole car, not only the parts of the step
+    room: float = 0.0  # more of the car round the parts (mm)
+    note: str = ""  # at the lower edge: what the figure cannot show
 
 
 def complete(car: Car) -> bool:
@@ -84,41 +88,73 @@ def figures(car: Car, body: Part) -> list[Figure]:
     white = _left(panels.lights_on_car(car, lamp)), lamp.colour
     glass = _left(panels.fitted(car, lamp)), "black"
     housing, arm, plate = ((_left(part), colour) for part, colour in mirror.on_car(car))
+    details = white, glass, housing, arm, plate  # on the left; their mirror images on the right
     gear, floor = wheels.on_car(car), (chassis.on_car(car), "black")
     shell = (body, paint)
     return [
+        _supports(car, shell),
         Figure("windows", (shell,), (
+            Piece("side window right", windows[2:3], (-4, 62, 8), label=(0, -1)),
             Piece("windscreen", windows[:1], (-20, 0, 26)),
             Piece("rear window", windows[1:2], (12, 0, 30), label=(0, -1)),
             Piece("side window left", windows[3:4], (0, -40, 0)),
-            Piece("wing", windows[4:], (34, 0, 22), label=(1, 0))), 38, 246, whole=True),
+            # its trailing edge hangs over the seat: the line goes to the middle
+            Piece("wing", windows[4:], (34, 0, 22), label=(1, 0), line="middle")),
+            38, 246, whole=True),
         Figure("trim", (shell, *windows), (
-            Piece("sensor bar", tuple(bar.on_car(car, sensors)), (-24, 0, 0)),
-            Piece("grille", (black("grille"),), (-34, 0, -4)),
-            Piece("front lip", (black("front_lip"),), (-34, 0, -18)),
+            Piece("sensor bar", tuple(bar.on_car(car, sensors)), (-24, 0, 0), label=(-1, 0)),
+            Piece("grille", (black("grille"),), (-34, 0, -4), label=(-1, 0)),
+            Piece("front lip", (black("front_lip"),), (-34, 0, -18), label=(-1, 0)),
             Piece("side vent left", (left("side_vent"),), (-18, -22, -4)),
-            Piece("sill left", (left("sill"),), (0, -26, -8))), 16, 218),
+            Piece("sill left", (left("sill"),), (0, -26, -8))), 16, 218,
+            note="Side vent right and sill right: in the same way on the other side."),
         Figure("tail", (shell, *windows, *front), (
             Piece("rear cladding", (black("rear_cladding"),), (26, 0, -10)),
             Piece("light bar", tuple(bar.on_car(car, light)), (26, 0, 3))), 20, -48),
         Figure("headlight", (shell, *windows, *front), (
             Piece("white piece", (white,), (-11, -5, 9), label=(-1, 0)),
             Piece("black glass", (glass,), (-27, -10, 19), onto=(-11, -5, 9), label=(0, -1))),
-            20, 262),
+            20, 262, note="Left headlight. The right one in the same way, as a mirror image."),
         Figure("mirror", (shell, *windows), (
             Piece("arm", (arm,), _along(car, 10), label=(0, 1), line="tip"),
             Piece("housing", (housing,), _along(car, 21), onto=_along(car, 10), label=(-1, 0),
                   line="tip"),
             Piece("glass", (plate,), tuple(np.add(_along(car, 21), (10, -3, 0))),
-                  onto=_along(car, 21), label=(1, 0))), 24, -36),
+                  onto=_along(car, 21), label=(1, 0))), 24, -36,
+            note="Left mirror. The right one in the same way, as a mirror image."),
         _wheel(car, gear, floor),
         Figure("body", (floor, *gear), (
             Piece("body", (shell, *windows, *front, black("rear_cladding"),
-                           *bar.on_car(car, light), white, glass, housing, arm, plate), (0, 0, 40),
-                  label=(-1, 0), line="none"),
-            Piece("fin", ((fin.on_car(car), "black"),), (0, 0, 54), onto=(0, 0, 40),
-                  label=(1, 0))), 14, 222, whole=True),
+                           *bar.on_car(car, light), *details,
+                           *((_left(part), colour) for part, colour in details)), (0, 0, 40),
+                  label=(-1, 0), line="none"),), 14, 222, whole=True),
+        Figure("aerial", (shell, *windows), (
+            Piece("fin", ((fin.on_car(car), "black"),), (0, 0, 12), label=(1, 0), line="tip"),),
+            34, -58, room=16),
     ]
+
+
+def _supports(car: Car, body: Coloured) -> Figure:
+    """The body on the bed, with pillars where PrusaSlicer builds its branches."""
+    floor, pillars = body[0].bounding_box().min.Z, {"arch": [], "nose": []}
+    half = car.mm(car.width) / 2
+
+    def pillar(x: float, y: float, top: float) -> Coloured:
+        height = top - floor
+        return Pos(x, y, floor + height / 2) * Cylinder(0.9, height), "support"
+
+    for x, z, r in car.arches:
+        for step in (-5, 0, 5):
+            pillars["arch"].append(pillar(car.mm(x) + step, 4 - half, car.mm(z + r) - 0.4))
+    for y in (-18, -6, 6, 18):
+        pillars["nose"].append(pillar(2.0, y, car.mm(car.lines[0][-1])))
+    bed = Pos(car.mm(car.length) / 2, 0, floor - 1) * Box(car.mm(car.length) + 24, 2 * half + 24, 2)
+    return Figure("supports", ((bed, "bed"), body), (
+        Piece("supports in the arches", tuple(pillars["arch"]), (0, 0, 0), label=(0, 1),
+              line="none"),
+        Piece("supports under the nose", tuple(pillars["nose"]), (0, 0, 0), label=(0, 1),
+              line="none")), 10, 226, whole=True,
+        note="Also in the arches of the right side and under the edge of the tail.")
 
 
 def _along(car: Car, far: float) -> tuple[float, float, float]:
@@ -135,13 +171,16 @@ def _wheel(car: Car, gear, floor) -> Figure:
         Piece("axle", (axle,), (0, -46, 0), label=(0, 1), line="axis"),
         Piece("rim", (black, grey), (0, -74, 0), onto=(0, -46, 0), label=(0, 1), line="axis"),
         Piece("tyre", (tyre,), (0, -104, 0), onto=(0, -74, 0), label=(0, 1), line="axis"),
-        Piece("wheel", tuple(right), (0, 26, 0), label=(0, -1), line="axis")), 28, 236)
+        Piece("wheel", tuple(right), (0, 26, 0), label=(0, -1), line="axis")), 28, 236,
+        note="Front left wheel. The other three in the same way.")
 
 
 def _anchor(points: np.ndarray, move: np.ndarray, line: str) -> np.ndarray:
     """The point of a part at which its line starts and ends (Piece.line)."""
-    way = move / np.linalg.norm(move) * (1 if line == "outside" else -1)
+    way = move / max(np.linalg.norm(move), 1e-9) * (1 if line == "outside" else -1)
     middle = (points.min(axis=0) + points.max(axis=0)) / 2
+    if line == "middle":
+        return middle
     end = middle + way * ((points - middle) @ way).max()
     if line == "axis":
         return end
@@ -164,6 +203,7 @@ def draw(figure: Figure, path: Path) -> None:
     everything = [*there, *moved]
     if figure.whole:
         seen = _vertices(everything)
+    seen = np.vstack([seen, seen - figure.room, seen + figure.room])
     middle = (seen.min(axis=0) + seen.max(axis=0)) / 2
     far = 3.2 * np.linalg.norm(np.ptp(seen, axis=0)) / 2
     view = {"elev": figure.elev, "azim": figure.azim, "target": middle, "distance": far}
@@ -193,6 +233,8 @@ def draw(figure: Figure, path: Path) -> None:
         beyond[1] = np.clip(beyond[1], TEXT, SIZE[1] - TEXT)
         pen.text(tuple(beyond), piece.name, font=font, fill=INK, anchor=place, stroke_width=HALO,
                  stroke_fill="white")
+    pen.text((14, SIZE[1] - 12), figure.note, font=font, fill=NOTE, anchor="ld",
+             stroke_width=HALO, stroke_fill="white")
     image.quantize(256, dither=Image.Dither.NONE).save(path, optimize=True)
 
 
