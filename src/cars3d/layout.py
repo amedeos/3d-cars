@@ -19,9 +19,30 @@ FINE = 0.05  # shadows are simplified by this (mm)
 def shadow(part) -> MultiPolygon:
     """The outline of a part from above."""
     vertices, triangles = part.tessellate(0.05, 0.2)
-    flat = [Polygon([(vertices[k].X, vertices[k].Y) for k in triangle]) for triangle in triangles]
+    return _outline(np.array([(v.X, v.Y) for v in vertices]), triangles)
+
+
+def _outline(points: np.ndarray, triangles) -> MultiPolygon:
+    """The union of flat triangles. Another processor gives other last digits, and simplify()
+    makes much larger differences of them: two mirrored parts would change places, and the maps in
+    the README would name the wrong one. So the points are rounded first."""
+    points = np.round(points, 4)
+    flat = [Polygon(points[list(triangle)]) for triangle in triangles]
     shape = union_all([p for p in flat if p.area > 1e-6]).buffer(0.01).simplify(FINE)
     return shape if isinstance(shape, MultiPolygon) else MultiPolygon([shape])
+
+
+def _by_size(shapes) -> list[int]:
+    """The numbers of the shapes, the largest first. Shapes that differ by less than 1 %, like a
+    left and a right part, keep their order."""
+    size = [shape.convex_hull.area for shape in shapes]
+    order, group = [], []
+    for k in sorted(range(len(shapes)), key=lambda k: -size[k]):
+        if group and size[k] < 0.99 * size[group[-1]]:
+            order += sorted(group)
+            group = []
+        group.append(k)
+    return order + sorted(group)
 
 
 def _corners(shapes) -> np.ndarray:
@@ -68,10 +89,7 @@ def _one_by_one(shapes, gap: float, way: str) -> list | None:
                        indexing="ij")
     middle = np.array(P.BED[:2]) / 2
     at, done = {}, []
-    # rounded, here and below: two mirrored parts differ in the last digits only, and another
-    # computer would swap them, or take the other one of two equal places. The maps in the README
-    # must fit the plates that anybody makes
-    for k in sorted(range(len(shapes)), key=lambda k: -round(shapes[k].convex_hull.area, 2)):
+    for k in _by_size(shapes):
         x0, y0, x1, y1 = shapes[k].bounds
         shape = affinity.translate(shapes[k], -(x0 + x1) / 2, -(y0 + y1) / 2)
         free = _free(shape, done, gap, x, y)
@@ -90,6 +108,7 @@ def _one_by_one(shapes, gap: float, way: str) -> list | None:
                             y[..., None] - middle[1] + hull[:, 1]).max(axis=-1)
             size = np.maximum(size, reach(done) if done else 0)
         # among equal places, the one nearest to the middle
+        # rounded, so that of two equal places everybody takes the same one
         size = np.round(size + 0.05 * np.hypot(x - middle[0], y - middle[1]), 3)
         i, j = np.unravel_index(np.where(free, size, np.inf).argmin(), free.shape)
         at[k] = affinity.translate(shape, x[i, j], y[i, j])

@@ -3,7 +3,7 @@ from itertools import combinations
 import numpy as np
 import pytest
 from build123d import Box, Cylinder, Pos
-from shapely import affinity, box, transform, union_all
+from shapely import affinity, box, union_all
 
 from cars3d import kit, layout
 from cars3d import params as P
@@ -69,19 +69,29 @@ def test_four_discs_lie_two_by_two():
     assert max(x1 - x0, y1 - y0) < 70  # in a row: 114
 
 
-@pytest.mark.parametrize("noise", [1e-10, 1e-7, 1e-5])
+@pytest.mark.parametrize("noise", [1e-13, 1e-10, 1e-7])
 def test_the_last_digits_do_not_change_a_plate(plates, noise):
-    # another processor or another version of a library gives other last digits. The same point
-    # gets the same noise, so the outlines stay closed
+    # another processor gives other last digits. They go into the points of the mesh, where they
+    # come from: simplify() makes them much larger
+    random = np.random.default_rng(7)
     for plate in plates:
-        shapes = [layout.shadow(item.part) for item in plate.items for _ in item.labels()]
-        if len(shapes) == 1:
+        meshes = [item.part.tessellate(0.05, 0.2) for item in plate.items for _ in item.labels()]
+        if len(meshes) == 1:
             continue
-        for seed in (1, 2, 3):
-            noisy = [transform(shape, lambda p, k=k, s=seed: p + noise * np.sin(1e4 * s * p + k))
-                     for k, shape in enumerate(shapes)]
-            for one, two in zip(layout.pack(shapes, 6.0), layout.pack(noisy, 6.0)):
+        points = [np.array([(v.X, v.Y) for v in vertices]) for vertices, _ in meshes]
+
+        def packed(size, points=points, meshes=meshes):
+            return layout.pack([layout._outline(p + random.normal(0, size, p.shape), triangles)
+                                for p, (_, triangles) in zip(points, meshes)], 6.0)
+        calm = packed(0)
+        for _ in range(3):
+            for one, two in zip(calm, packed(noise)):
                 assert one.bounds == pytest.approx(two.bounds, abs=0.01), plate.name
+
+
+def test_a_left_and_a_right_part_keep_their_order():
+    shapes = [box(0, 0, 10, 10), box(0, 0, 30, 30), box(0, 0, 10, 10.01), box(0, 0, 10, 9)]
+    assert layout._by_size(shapes) == [1, 0, 2, 3]
 
 
 def test_shapes_that_do_not_fit_are_refused():
