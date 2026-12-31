@@ -96,6 +96,10 @@ The same parts after some cleaning: the blob is gone, and so are most of the thr
 
 The black trim with the glass of the headlights, the curved sensor bar and the small aerial, also **before cleaning**.
 
+![The curved light bar, black with a red line](docs/photos/tail_light.jpg)
+
+The light bar of the tail: black, red and black again, with two colour changes. It prints standing and already curved, so nothing has to bend.
+
 ## Assembly
 
 The figures show the parts of each step apart from the car. A red line leads from every part to its place. Where they show only the left part of a pair, the right one goes in the same way, as a mirror image.
