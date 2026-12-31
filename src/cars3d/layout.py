@@ -68,7 +68,10 @@ def _one_by_one(shapes, gap: float, way: str) -> list | None:
                        indexing="ij")
     middle = np.array(P.BED[:2]) / 2
     at, done = {}, []
-    for k in sorted(range(len(shapes)), key=lambda k: -shapes[k].convex_hull.area):
+    # rounded, here and below: two mirrored parts differ in the last digits only, and another
+    # computer would swap them, or take the other one of two equal places. The maps in the README
+    # must fit the plates that anybody makes
+    for k in sorted(range(len(shapes)), key=lambda k: -round(shapes[k].convex_hull.area, 2)):
         x0, y0, x1, y1 = shapes[k].bounds
         shape = affinity.translate(shapes[k], -(x0 + x1) / 2, -(y0 + y1) / 2)
         free = _free(shape, done, gap, x, y)
@@ -87,7 +90,7 @@ def _one_by_one(shapes, gap: float, way: str) -> list | None:
                             y[..., None] - middle[1] + hull[:, 1]).max(axis=-1)
             size = np.maximum(size, reach(done) if done else 0)
         # among equal places, the one nearest to the middle
-        size = size + 0.05 * np.hypot(x - middle[0], y - middle[1])
+        size = np.round(size + 0.05 * np.hypot(x - middle[0], y - middle[1]), 3)
         i, j = np.unravel_index(np.where(free, size, np.inf).argmin(), free.shape)
         at[k] = affinity.translate(shape, x[i, j], y[i, j])
         done.append(at[k])
@@ -102,4 +105,4 @@ def pack(shapes: list, gap: float) -> list | None:
     large one has no place."""
     found = [layout for way in ("round", "box", "corner")
              if (layout := _one_by_one(shapes, gap, way)) is not None]
-    return min(found, key=reach) if found else None
+    return min(found, key=lambda layout: round(reach(layout), 2)) if found else None

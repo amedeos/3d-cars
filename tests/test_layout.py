@@ -3,7 +3,7 @@ from itertools import combinations
 import numpy as np
 import pytest
 from build123d import Box, Cylinder, Pos
-from shapely import affinity, box, union_all
+from shapely import affinity, box, transform, union_all
 
 from cars3d import kit, layout
 from cars3d import params as P
@@ -67,6 +67,21 @@ def test_four_discs_lie_two_by_two():
     shapes = [layout.shadow(one.part) for one in placed(Plate("p", "black", (disc,)))]
     x0, y0, x1, y1 = union_all(shapes).bounds
     assert max(x1 - x0, y1 - y0) < 70  # in a row: 114
+
+
+@pytest.mark.parametrize("noise", [1e-10, 1e-7, 1e-5])
+def test_the_last_digits_do_not_change_a_plate(plates, noise):
+    # another processor or another version of a library gives other last digits. The same point
+    # gets the same noise, so the outlines stay closed
+    for plate in plates:
+        shapes = [layout.shadow(item.part) for item in plate.items for _ in item.labels()]
+        if len(shapes) == 1:
+            continue
+        for seed in (1, 2, 3):
+            noisy = [transform(shape, lambda p, k=k, s=seed: p + noise * np.sin(1e4 * s * p + k))
+                     for k, shape in enumerate(shapes)]
+            for one, two in zip(layout.pack(shapes, 6.0), layout.pack(noisy, 6.0)):
+                assert one.bounds == pytest.approx(two.bounds, abs=0.01), plate.name
 
 
 def test_shapes_that_do_not_fit_are_refused():
