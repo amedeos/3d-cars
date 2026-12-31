@@ -19,7 +19,7 @@ from . import params as P
 from .car import Car
 from .wheels import AXLE_D, _section, back, make_axle, prism
 
-BEARING_CLR = 0.20  # between an axle and its bearing, per side: loose. See the fit gauge
+BEARING_CLR = 0.15  # between an axle and its bearing, per side: loose. From the fit gauge
 BEARING_T = 4.0  # thickness of a bearing along the axle (mm)
 FLOOR_T = P.layers(12)  # 2.4 mm
 TUNNEL_SLOPE = 1.35  # of the roof of a slot: 53 degrees

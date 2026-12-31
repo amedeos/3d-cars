@@ -17,7 +17,7 @@ def run(monkeypatch, tmp_path, *args):
 def test_list_names_the_filament_to_buy(monkeypatch, tmp_path, capsys):
     assert run(monkeypatch, tmp_path, "list") == 0
     out = capsys.readouterr().out
-    assert "1:24, 202 mm long" in out and "to buy: anthracite" in out
+    assert "1:24, 202 mm long" in out and "to buy: nothing" in out
 
 
 def test_export_and_render(monkeypatch, tmp_path):

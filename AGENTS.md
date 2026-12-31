@@ -9,7 +9,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 - **Printer:** Prusa MK4 (Input Shaper firmware) with **one extruder**: no MMU, no INDX. Colours come from separate parts, or from M600 colour changes by layer height.
 - **Slicer profile:** PrusaSlicer "Original Prusa MK4 Input Shaper 0.4 nozzle", "0.20mm STRUCTURAL @MK4IS 0.4", "Prusament PETG @PGIS". 0.2 mm layers (first layer too), 0.45 mm lines. **No supports**, with one exception that the owner allowed: the body. The body prints with "0.10mm FAST DETAIL @MK4IS 0.4" (the owner's choice: its nearly flat hood and roof would show the 0.2 mm steps); every other plate uses the 0.2 mm profile, and a plate with colour changes must.
 - **Print sheet:** the owner has **only the textured sheet**. A face on the bed comes out rough: never put a face there that should look smooth.
-- **Material:** **Prusament PETG only**. The owner's filaments: black, white, red, yellow gold, green, orange, violet, grey, blue. For this car the owner also buys **Anthracite Grey** for the body; the choice is final, without a test print. Do not add other colours or materials without asking.
+- **Material:** **Prusament PETG only**. The owner's filaments: black, white, red, yellow gold, green, orange, violet, grey, blue, and **Anthracite Grey** for the body of this car. The choice is final, without a test print. Do not add other colours or materials without asking.
 - **License:** CC BY-SA 4.0.
 
 ## The car: the owner's choices (December 2026)
@@ -47,7 +47,7 @@ Parametric, printable scale models of real cars, printed as separate parts in th
 - **The slicer grid.** Every flat horizontal face lies on a layer boundary. Walls are a whole number of lines. Raised details are at least 85 % of a line wide, and grooves at least one line.
 - **No supports.** The proof is a second slice with automatic supports turned on: it must create none. A part that the owner has excepted lists its overhangs in `Item.supports`: the supports must reach each of them, and neither they nor the probe may put any outside the zones. Do not add an overhang without asking.
 - **Do the difficult geometry before OCCT**, in numpy or shapely. The inside of a shell comes from the same function as the outside, with the wall taken off, not from an OCCT offset.
-- **Tolerances come from a printed gauge**, not from a guess. The owner prints the gauge first.
+- **Tolerances come from a printed gauge**, not from a guess.
 
 ## Environment and commands
 
@@ -165,7 +165,7 @@ uv run cars3d render [--scale N]    # PNG previews
 - **The chassis stops the wheels, not the body.** A wheel goes onto its axle as far as it can, and stands where it belongs. The axle then slides sideways by `chassis.PLAY` (0.4 mm) until a rim meets a key of the chassis; the body is at least 0.25 mm further away. Test the place that the owner gets by pushing, not only the drawn one: the rear wheels once rubbed on the body.
 - **From about 1:55 on, the rims are too thin for the axles** (`wheels.fits()`): the model has no wheels and no chassis, and `cars3d list` says so.
 - **An axle prints lying,** so that its layers run along it. It has a flat on the bed and one on top. The edges of the flats lie on the circle, so the axle moves up and down by less than 0.1 mm as it turns.
-- **Two clearances come from the fit gauge:** `HUB_CLR` (0.10 mm per side, tight: the owner's PETG fitted well at that value in 3d-linux) and `BEARING_CLR` (0.20 mm, loose). The owner prints the gauge first and tells you the two columns.
+- **Two clearances come from the fit gauge,** which the owner printed on 31 December 2026: `HUB_CLR` is 0.15 mm per side (column 3; at 0.10 the axle went in only with force, and was hard to pull out), and `BEARING_CLR` is 0.15 mm (column 2: the axle turns freely). After a change of printer or filament, the gauge comes first again.
 - **A tyre lies on its outer side wall:** the textured sheet makes it look like rubber. A rim has its face on top.
 - **A horizontal hole has a pointed 45° roof.** A roof cut flat, only 0.3 mm wide, wanted support when it fell between two layers.
 
@@ -181,7 +181,7 @@ uv run cars3d render [--scale N]    # PNG previews
 - **The arm runs parallel to the glass,** 21° off the axis across the car. So the hole in the housing is level when it prints. Its tongue for the car lies 2.5 mm further back than the one for the housing: there the side window is higher, and two lines of it are left round the slot in its smallest layer. It is also longer, so that nobody confuses the two ends.
 - **The slot lies where the normals of the skin put it,** not at the x and z of the arm: the pane is laid flat along the normals and cut straight through, but the window leans. With plain x and z, the arm was 0.1 mm too high for the slot at the inner face.
 - **The real arm stands on the door, under the window.** Here it goes through the window: black on black, and the window hides the hole in the body. The roof of this hole stands at 55°: at 45° it passed the probe when the tongue was short, and failed when it was longer, and at 50° it depended on where the layers fell. To try such a thing, cut the part out and probe only that: seconds instead of minutes.
-- **The holes use `wheels.HUB_CLR`,** the tight clearance from the fit gauge. When the owner reports the gauge, both change together.
+- **The holes use `wheels.HUB_CLR`,** the tight clearance from the fit gauge. When this value changes, both change together.
 - **From about 1:28 on, the walls round the holes are too thin** (`fits()`), and the model has no mirrors.
 
 ## How the gaps and the aerial are built
