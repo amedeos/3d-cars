@@ -23,7 +23,7 @@ from .car import Car
 
 AXLE_D = 4.0  # mm
 AXLE_H = P.layers(14)  # between its flats: at the flats, the round sides rise at 45 degrees
-HUB_CLR = 0.10  # between an axle and the hole of a rim, per side: tight. See the fit gauge
+HUB_CLR = 0.15  # between an axle and the hole of a rim, per side: tight. From the fit gauge
 TYRE_CLR = 0.10  # between a tyre and its rim, per side: they are glued
 FLANGE = (0.6, P.layers(3))  # the rim stops the tyre at the back: how far out, and its height
 RECESS = P.layers(3)  # the face of the rim lies this far inside the tyre

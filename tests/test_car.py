@@ -32,6 +32,6 @@ def test_bad_scale(scale):
         replace(IONIQ6, scale=scale)
 
 
-def test_the_body_filament_exists_and_is_to_buy():
+def test_the_owner_has_the_filament_of_the_body():
     assert IONIQ6.body_colour in FILAMENTS
-    assert IONIQ6.body_colour not in SHELF
+    assert IONIQ6.body_colour in SHELF
