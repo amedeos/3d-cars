@@ -76,6 +76,10 @@ The fit gauge gave 0.15 mm for the hubs (column 3) and for the bearings (column 
 
 The running gear: the chassis, two axles and four tyres, as they came off the printer. The axle turns freely in its bearings.
 
+![The chassis with its axles and four wheels](docs/photos/wheels.jpg)
+
+The wheels on the chassis, put together without glue: the rims hold in the tyres, and the wheels on the axles. The spokes are in Urban Grey here, which is lighter than the grey of the table.
+
 ## Assembly
 
 The figures show the parts of each step apart from the car. A red line leads from every part to its place. Where they show only the left part of a pair, the right one goes in the same way, as a mirror image.
@@ -135,9 +139,9 @@ A drop of glue in each hole is enough.
 
 ![An axle, a rim and a tyre apart from the chassis](docs/step_wheels.png)
 
-1. Glue each rim into a tyre from behind, until its flange stops. The rough side of the tyre looks outwards, with the spokes, and the rim goes in from the smooth side.
+1. Push each rim into a tyre from behind, until its flange stops. The rough side of the tyre looks outwards, with the spokes, and the rim goes in from the smooth side.
 2. Push the axles through the bearings of the chassis.
-3. Push a wheel onto each end, as far as it goes. The wheels sit tight; use a drop of glue if they come off.
+3. Push a wheel onto each end, as far as it goes. In the first print the rims and the wheels held without glue. If yours come off, use a small drop, and keep it away from the bearings.
 4. Put the body over the chassis. The keys beside the front axle find their slots. Try it dry, turn the wheels, and glue it at the very end.
 
 ![The body over the chassis](docs/step_body.png)
