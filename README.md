@@ -62,7 +62,7 @@ Many of the small parts look alike. Take them off the sheet one by one, with the
 - **The holes in the base** are the hubs of the wheels, with 0.05, 0.10, 0.15 and 0.20 mm of play on each side. Push the axle in, end first. Take the column where it goes in by hand with some force and does not fall out.
 - **The holes in the wall** are the bearings, with 0.10, 0.15, 0.20 and 0.30 mm. Take the first column in which the axle turns freely.
 
-Write the two values into `HUB_CLR` in `src/cars3d/wheels.py` and `BEARING_CLR` in `src/cars3d/chassis.py`, and run `export` and `slice` again. The model uses 0.15 mm for both: that is what the first gauge gave, column 3 for the hubs and column 2 for the bearings. Your printer may give other values.
+Write the two values into `HUB_CLR` in `src/cars3d/wheels.py` and `BEARING_CLR` in `src/cars3d/chassis.py`, and run `export` and `slice` again. The door mirrors follow the bearings. The model uses 0.15 mm for both: that is what the first gauge gave, column 3 for the hubs and column 2 for the bearings. Your printer may give other values.
 
 ## Assembly
 

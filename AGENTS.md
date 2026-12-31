@@ -181,7 +181,7 @@ uv run cars3d render [--scale N]    # PNG previews
 - **The arm runs parallel to the glass,** 21° off the axis across the car. So the hole in the housing is level when it prints. Its tongue for the car lies 2.5 mm further back than the one for the housing: there the side window is higher, and two lines of it are left round the slot in its smallest layer. It is also longer, so that nobody confuses the two ends.
 - **The slot lies where the normals of the skin put it,** not at the x and z of the arm: the pane is laid flat along the normals and cut straight through, but the window leans. With plain x and z, the arm was 0.1 mm too high for the slot at the inner face.
 - **The real arm stands on the door, under the window.** Here it goes through the window: black on black, and the window hides the hole in the body. The roof of this hole stands at 55°: at 45° it passed the probe when the tongue was short, and failed when it was longer, and at 50° it depended on where the layers fell. To try such a thing, cut the part out and probe only that: seconds instead of minutes.
-- **The holes have a clearance of their own,** 0.10 mm (`mirror.CLR`), not the one of the hubs. A hole that prints lying comes out wider for the axle than an upright one: in the wall of the gauge, 0.15 mm was free, and in its base it was tight. A mirror must sit tight.
+- **The holes follow the bearings, 0.05 mm tighter** (`mirror.CLR`, 0.10 mm now), not the hubs. They print lying, like the bearings in the wall of the gauge: there 0.15 mm was free, while the same value was tight in the upright holes of its base. A mirror must sit tight.
 - **From about 1:28 on, the walls round the holes are too thin** (`fits()`), and the model has no mirrors.
 
 ## How the gaps and the aerial are built

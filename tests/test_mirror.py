@@ -131,7 +131,8 @@ def test_the_window_keeps_two_lines_round_the_slot():
 
 def test_the_mirrors_sit_tighter_than_an_axle_that_turns():
     # their holes print lying, like the bearings in the gauge, and not upright like the hubs
-    assert mirror.CLR < chassis.BEARING_CLR and mirror.CLR in chassis.GAUGE_BEARING
+    assert mirror.CLR == pytest.approx(chassis.BEARING_CLR - 0.05)
+    assert mirror.CLR > 0
 
 
 def test_the_two_ends_of_the_arm_cannot_be_confused():

@@ -21,11 +21,12 @@ from shapely.geometry import MultiPoint, Point, Polygon
 
 from . import params as P
 from .car import Car
+from .chassis import BEARING_CLR
 from .skin import skin
 
-# Between a tongue and its hole, per side: tight. Both holes print lying, like the holes in the wall
-# of the fit gauge. There the axle turned freely at 0.15 mm, the value of the upright hubs
-CLR = 0.10
+# Between a tongue and its hole, per side: tight. Both holes print lying, like the bearings in the
+# wall of the fit gauge, and not upright like the hubs: so they follow the bearings, one step tighter
+CLR = round(BEARING_CLR - 0.05, 3)
 TONGUE = (1.6, P.layers(6))  # along w and z (mm)
 BACK = 2.5  # the tongue for the car lies this much further back, where the window is higher (mm)
 SHOULDER = 0.45  # the arm is wider than its tongues by this, on both sides
