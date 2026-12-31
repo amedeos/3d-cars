@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 85.4 25.0" width="342" font-family="sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 69.6 34.8" width="278" font-family="sans-serif">
 <title>mirrors_anthracite</title>
-<rect width="85.4" height="25.0" fill="#f4f3f6"/>
+<rect width="69.6" height="34.8" fill="#f4f3f6"/>
 <path d="M6.00 12.68 L6.03 11.79 L6.15 11.42 L6.35 11.13 L6.95 10.71 L8.11 10.25 L9.04 10.09 L10.69 10.00 L13.72 10.00 L15.24 10.11 L15.82 10.25 L16.20 10.43 L16.48 10.69 L16.68 11.03 L16.82 11.88 L16.79 14.22 L16.68 14.71 L16.32 15.22 L15.93 15.47 L15.17 15.69 L14.30 15.78 L12.20 15.81 L10.11 15.78 L9.00 15.67 L7.69 15.30 L7.00 14.81 L6.37 13.88 L6.14 13.32 L6.00 12.68Z" fill="#45474b" stroke="#777" stroke-width="0.2" fill-rule="evenodd"/>
 <text x="11.4" y="9.0" font-size="4.0" fill="#b00020" text-anchor="middle" font-weight="bold">1</text>
-<text x="39.6" y="10.5" font-size="4.0" fill="#222"><tspan fill="#b00020" font-weight="bold">1</tspan>  mirror right</text>
-<path d="M22.85 14.22 L22.85 11.51 L22.96 11.03 L23.16 10.69 L23.44 10.43 L23.82 10.25 L24.81 10.06 L29.07 10.00 L30.60 10.09 L31.42 10.23 L32.27 10.51 L33.15 11.00 L33.49 11.42 L33.64 12.01 L33.64 12.68 L33.50 13.32 L33.19 14.04 L32.64 14.81 L32.17 15.18 L31.58 15.45 L30.11 15.74 L25.92 15.80 L24.90 15.75 L23.92 15.55 L23.32 15.22 L22.96 14.71 L22.85 14.22Z" fill="#45474b" stroke="#777" stroke-width="0.2" fill-rule="evenodd"/>
-<text x="28.2" y="9.0" font-size="4.0" fill="#b00020" text-anchor="middle" font-weight="bold">2</text>
-<text x="39.6" y="17.0" font-size="4.0" fill="#222"><tspan fill="#b00020" font-weight="bold">2</tspan>  mirror left</text>
+<text x="23.8" y="10.5" font-size="4.0" fill="#222"><tspan fill="#b00020" font-weight="bold">1</tspan>  mirror right</text>
+<path d="M7.01 27.22 L7.01 24.52 L7.13 24.03 L7.32 23.69 L7.61 23.44 L7.99 23.25 L8.98 23.06 L13.24 23.00 L14.76 23.09 L15.59 23.23 L16.44 23.51 L17.32 24.00 L17.65 24.43 L17.81 25.02 L17.81 25.69 L17.67 26.32 L17.36 27.04 L16.81 27.81 L16.34 28.18 L15.75 28.45 L14.27 28.74 L10.09 28.80 L9.07 28.75 L8.09 28.56 L7.48 28.22 L7.13 27.71 L7.01 27.22Z" fill="#45474b" stroke="#777" stroke-width="0.2" fill-rule="evenodd"/>
+<text x="12.4" y="22.0" font-size="4.0" fill="#b00020" text-anchor="middle" font-weight="bold">2</text>
+<text x="23.8" y="17.0" font-size="4.0" fill="#222"><tspan fill="#b00020" font-weight="bold">2</tspan>  mirror left</text>
 </svg>

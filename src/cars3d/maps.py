@@ -1,7 +1,7 @@
 """A map of a plate: the outlines of its parts from above, with numbers and names. Many of the
 small parts look alike, and after the print nobody knows which one is the left one."""
 
-from shapely import union_all
+from shapely import LineString, union_all
 
 from .filaments import FILAMENTS
 from .layout import shadow
@@ -35,8 +35,11 @@ def plate_map(plate: Plate) -> str:
                         + "Z" for ring in rings)
         out.append(f'<path d="{path}" fill="{fill}" stroke="#777" stroke-width="0.2" '
                    f'fill-rule="evenodd"/>')
-        left, _, right, top = shape.bounds
-        u, v = at((left + right) / 2, top)
+        # over the part itself, not over the box round it: another part may lie in a bay
+        left, low, right, top = shape.bounds
+        middle = (left + right) / 2
+        upright = LineString([(middle, low - 1), (middle, top + 1)]) & shape
+        u, v = at(middle, top if upright.is_empty else upright.bounds[3])
         out.append(f'<text x="{u:.1f}" y="{v - 1:.1f}" font-size="{NUMBER}" fill="#b00020" '
                    f'text-anchor="middle" font-weight="bold">{k}</text>')
         out.append(f'<text x="{x1 - x0 + 2 * MARGIN:.1f}" y="{MARGIN + k * LINE - 2:.1f}" '
