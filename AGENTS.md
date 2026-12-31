@@ -66,6 +66,7 @@ uv run cars3d render [--scale N]    # PNG previews
 
 - The output goes to `out/<car>_<scale>/`: `stl/`, `3mf/` (the plates and `plan.json`) and `render/`.
 - The pictures of the README are copies in `docs/`: `car_front.png`, `car_rear.png` (made as `car_tail.png`), the maps of the four plates that hold left and right parts, and the nine figures of the assembly (`step_*.png`). After a change that shows, run `cars3d render` and copy them again.
+- `docs/photos/` holds photos of the real prints, only those that the owner has approved. Remove the hidden data (place, date, phone) before you commit one.
 - When a print time or a weight changes, correct the table of the plates in the README too.
 - PrusaSlicer has no data directory on a headless machine ("Configuration wasn't found"). Make a folder with `vendor/PrusaResearch.ini` (copied from `/usr/share/PrusaSlicer/profiles/`) and a `PrusaSlicer.ini` with `[presets]` (`filament`, `print` and `printer`: the three profile names above) and `[vendor:PrusaResearch]` / `model:MK4IS = 0.4`, then run `PRUSA_SLICER="prusa-slicer --datadir <folder>" uv run cars3d slice`.
 - GitHub runs `ruff` and `pytest` on every pull request (`.github/workflows/checks.yml`). It has no PrusaSlicer: run `cars3d slice` yourself before every merge, and write the result in the pull request.
