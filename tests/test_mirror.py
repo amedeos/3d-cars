@@ -6,7 +6,7 @@ from build123d import Box, Part, Plane, Pos
 from scipy.optimize import minimize
 from shapely.geometry import Point, Polygon
 
-from cars3d import body, export, kit, mirror, panels, plate, shell
+from cars3d import body, chassis, export, kit, mirror, panels, plate, shell
 from cars3d import params as P
 from cars3d.ioniq6 import IONIQ6 as CAR
 from cars3d.skin import skin
@@ -127,6 +127,11 @@ def test_the_window_keeps_two_lines_round_the_slot():
     for layer in panels._layers(CAR, WINDOW):
         assert layer.contains(opening)
         assert layer.exterior.distance(opening) > P.lines(2)
+
+
+def test_the_mirrors_sit_tighter_than_an_axle_that_turns():
+    # their holes print lying, like the bearings in the gauge, and not upright like the hubs
+    assert mirror.CLR < chassis.BEARING_CLR and mirror.CLR in chassis.GAUGE_BEARING
 
 
 def test_the_two_ends_of_the_arm_cannot_be_confused():
