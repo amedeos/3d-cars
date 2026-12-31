@@ -1,29 +1,20 @@
 """A map of a plate: the outlines of its parts from above, with numbers and names. Many of the
 small parts look alike, and after the print nobody knows which one is the left one."""
 
-from shapely import Polygon, union_all
-from shapely.geometry import MultiPolygon
+from shapely import LineString, union_all
 
 from .filaments import FILAMENTS
+from .layout import shadow
 from .plate import Plate, placed
 
 MARGIN = 6.0  # round the parts (mm)
 NUMBER, TEXT = 4.0, 4.0  # the size of the numbers and of the names (mm)
 LINE = 6.5  # from one name to the next (mm)
-FINE = 0.05  # the outlines are simplified by this (mm)
-
-
-def outline(part) -> MultiPolygon:
-    """The shadow of a part on the bed."""
-    vertices, triangles = part.tessellate(0.05, 0.2)
-    flat = [Polygon([(vertices[k].X, vertices[k].Y) for k in triangle]) for triangle in triangles]
-    shape = union_all([p for p in flat if p.area > 1e-6]).buffer(0.01).simplify(FINE)
-    return shape if isinstance(shape, MultiPolygon) else MultiPolygon([shape])
 
 
 def plate_map(plate: Plate) -> str:
     """The map as SVG, as you see the plate from above: the front of the bed is at the bottom."""
-    parts = [(item.name, outline(item.part)) for item in placed(plate)]
+    parts = [(item.name, shadow(item.part)) for item in placed(plate)]
     parts.sort(key=lambda p: (-round(p[1].bounds[3]), p[1].bounds[0]))  # by rows, as you read
     x0, y0, x1, y1 = union_all([shape for _, shape in parts]).bounds
     names = max(len(name) for name, _ in parts) * TEXT * 0.62 + 10
@@ -44,8 +35,11 @@ def plate_map(plate: Plate) -> str:
                         + "Z" for ring in rings)
         out.append(f'<path d="{path}" fill="{fill}" stroke="#777" stroke-width="0.2" '
                    f'fill-rule="evenodd"/>')
-        left, _, right, top = shape.bounds
-        u, v = at((left + right) / 2, top)
+        # over the part itself, not over the box round it: another part may lie in a bay
+        left, low, right, top = shape.bounds
+        middle = (left + right) / 2
+        upright = LineString([(middle, low - 1), (middle, top + 1)]) & shape
+        u, v = at(middle, top if upright.is_empty else upright.bounds[3])
         out.append(f'<text x="{u:.1f}" y="{v - 1:.1f}" font-size="{NUMBER}" fill="#b00020" '
                    f'text-anchor="middle" font-weight="bold">{k}</text>')
         out.append(f'<text x="{x1 - x0 + 2 * MARGIN:.1f}" y="{MARGIN + k * LINE - 2:.1f}" '

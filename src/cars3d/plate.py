@@ -6,6 +6,7 @@ from build123d import Part, Pos
 
 from . import params as P
 from .filaments import FILAMENTS
+from .layout import pack, shadow
 
 STRUCTURAL = "0.20mm STRUCTURAL @MK4IS 0.4"  # the layer grid of params.LAYER
 FINE = "0.10mm FAST DETAIL @MK4IS 0.4"  # only for plates without colour changes
@@ -111,34 +112,24 @@ class Placed:
 
 
 def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[Placed]:
-    """Every copy on the bed: rows of parts, the deepest first, centred on the bed. Raises
-    ValueError if they do not fit."""
-    copies = []
-    for item in plate.items:
-        size = item.part.bounding_box().size
-        for name in item.labels():
-            copies.append((name, item, size.X, size.Y))
-    copies.sort(key=lambda c: -c[3])  # stable: copies of one part stay together
-    rows: list[list] = []
-    for c in copies:
-        if rows and sum(d[2] + gap for d in rows[-1]) + c[2] <= P.BED[0]:
-            rows[-1].append(c)
-        else:
-            rows.append([c])
-    widths = [sum(c[2] for c in row) + gap * (len(row) - 1) for row in rows]
-    depths = [row[0][3] for row in rows]
-    total = sum(depths) + gap * (len(rows) - 1)
-    if max(widths) > P.BED[0] or total > P.BED[1]:
-        raise ValueError(f"plate {plate.name} needs {max(widths):.0f} x {total:.0f} mm: the "
-                         f"bed is {P.BED[0]:.0f} x {P.BED[1]:.0f} mm")
-    out, y = [], (P.BED[1] + total) / 2  # the first row at the back
-    for row, width, depth in zip(rows, widths, depths):
-        x = (P.BED[0] - width) / 2
-        for name, item, w, d in row:
-            bb = item.part.bounding_box()
-            dx, dy = x - bb.min.X, y - (depth + d) / 2 - bb.min.Y
-            out.append(Placed(name, Pos(dx, dy, 0) * item.part,
-                              tuple(s.moved(dx, dy) for s in item.supports)))
-            x += w + gap
-        y -= depth + gap
-    return out
+    """Every copy on the bed, in the order of the plate, close together round the middle
+    (layout.py). Raises ValueError if they do not fit."""
+    copies = [(name, item) for item in plate.items for name in item.labels()]
+    boxes = [item.part.bounding_box() for _, item in copies]
+    large = max(boxes, key=lambda bb: max(bb.size.X / P.BED[0], bb.size.Y / P.BED[1])).size
+    if large.X > P.BED[0] or large.Y > P.BED[1]:
+        raise ValueError(f"plate {plate.name} needs {large.X:.0f} x {large.Y:.0f} mm: the bed is "
+                         f"{P.BED[0]:.0f} x {P.BED[1]:.0f} mm")
+    if len(copies) == 1:
+        moves = [(P.BED[0] / 2 - boxes[0].center().X, P.BED[1] / 2 - boxes[0].center().Y)]
+    else:
+        shapes = {id(item): shadow(item.part) for item in plate.items}
+        shapes = [shapes[id(item)] for _, item in copies]
+        layout = pack(shapes, gap)
+        if layout is None:
+            raise ValueError(f"plate {plate.name}: its parts do not fit on the bed together, the "
+                             f"bed is {P.BED[0]:.0f} x {P.BED[1]:.0f} mm")
+        moves = [(there.bounds[0] - here.bounds[0], there.bounds[1] - here.bounds[1])
+                 for here, there in zip(shapes, layout)]
+    return [Placed(name, Pos(dx, dy, 0) * item.part, tuple(s.moved(dx, dy) for s in item.supports))
+            for (name, item), (dx, dy) in zip(copies, moves)]
