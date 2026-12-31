@@ -94,7 +94,11 @@ The same parts after some cleaning: the blob is gone, and so are most of the thr
 
 ![The black trim, the glass of the headlights, the sensor bar and the aerial on the print sheet](docs/photos/trim_before.jpg)
 
-The black trim with the glass of the headlights, the curved sensor bar and the small aerial, also **before cleaning**.
+The black trim with the glass of the headlights, the curved sensor bar and the small aerial. This is the first try, **ironed** and before cleaning: there are threads on the wide strip, and the small windows of the headlights are not clean.
+
+![The same plate without ironing](docs/photos/trim_fine.jpg)
+
+The same plate **without ironing and with 0.10 mm layers**, straight from the printer. The fine diagonal lines of the top layer show, but the windows of the headlights are clear, and the threads are gone from the strip.
 
 ![The curved light bar, black with a red line](docs/photos/tail_light.jpg)
 
