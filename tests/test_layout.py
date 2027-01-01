@@ -8,7 +8,7 @@ from shapely import affinity, box, union_all
 from cars3d import kit, layout
 from cars3d import params as P
 from cars3d.ioniq6 import IONIQ6 as CAR
-from cars3d.plate import Item, Plate, placed
+from cars3d.plate import FINE, Item, Plate, placed
 
 MIDDLE = P.BED[0] / 2, P.BED[1] / 2
 
@@ -40,6 +40,13 @@ def test_every_plate_is_compact_and_in_the_middle(plates):
             assert layout.reach(shapes) < 95, plate.name
         x0, y0, x1, y1 = union_all(shapes).bounds
         assert ((x0 + x1) / 2, (y0 + y1) / 2) == pytest.approx(MIDDLE, abs=0.1), plate.name
+
+
+def test_which_plates_are_ironed_and_which_have_fine_layers(plates):
+    # from the first prints: see "How the trim is built" in AGENTS.md
+    assert {p.name for p in plates if p.ironing} == {"rims_black_grey", "glass_and_wing_black"}
+    assert {p.name for p in plates if p.profile == FINE} == {
+        "trim_black", "headlight_white", "mirrors_anthracite", "body_anthracite"}
 
 
 def test_the_parts_only_move(plates):
