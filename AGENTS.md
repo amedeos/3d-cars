@@ -202,6 +202,7 @@ uv run cars3d render [--scale N]    # PNG previews
 
 - **Always pass `dir=(0, 0, 1)` when you extrude a face.** A clockwise polygon extrudes downwards.
 - Parts are cached (`functools.cache`). Never change a returned part in place: `Pos(...) * part` or `part.moved(...)` gives a copy, but `Shape.clean()` works in place.
+- **`export_stl()`, `Mesher` and `tessellate()` read a tolerance as a share of the size of each face,** not as millimetres. With `STL_TOLERANCE` at 0.01, meant as 0.01 mm, the roof, the hood and the floors of the large pockets of the first printed body (1 January 2027) were up to 0.3 mm off, and the steps on its roof were crooked polygons. The edges of the pockets and all the other parts were exact. 0.0002 gives about 0.01 mm. `test_the_files_follow_the_curve_of_the_roof` measures the files against the surface itself, not against another mesh. Smaller values cost a lot: 0.0001 doubles the file, and a measurement with 0.00005 ran out of memory (8 GB).
 - Once OCP is loaded, Python's default text encoding can become ASCII. Always pass `encoding="utf-8"`.
 
 ## Git and GitHub

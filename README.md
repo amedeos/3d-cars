@@ -38,7 +38,7 @@ All in **Prusament PETG**, on the textured sheet. Times and weights are estimate
 | 6 | `headlight_white` | white | 1 min | 0.1 g | the white pieces of the headlights |
 | 7 | `tail_light_black_red` | black, red, black | 2 min | 0.3 g | the light bar across the tail |
 | 8 | `mirrors_anthracite` | Anthracite Grey | 8 min | 0.5 g | the housings of the mirrors |
-| 9 | `body_anthracite` | Anthracite Grey | 8 h 32 min | 120 g | the body |
+| 9 | `body_anthracite` | Anthracite Grey | 8 h 29 min | 120 g | the body |
 
 - **Ironing:** on plates 3 and 4 the nozzle passes over the top faces once more, to make them smooth. Clean the nozzle before you start: when PETG is ironed, some of it can stick there.
 - **Supports:** only the body has them, about 4 g, in the wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only.
