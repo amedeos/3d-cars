@@ -34,15 +34,15 @@ All in **Prusament PETG**, on the textured sheet. Times and weights are estimate
 | 2 | `running_gear_black` | black | 1 h 32 min | 37 g | the chassis, two axles, four tyres |
 | 3 | `rims_black_grey` | black, then grey | 47 min | 9 g | four rims |
 | 4 | `glass_and_wing_black` | black | 1 h 24 min | 5 g | the windows, the wing, the arms and the glasses of the mirrors |
-| 5 | `trim_black` | black | 32 min | 1.5 g | the trim, the glass of the headlights, the aerial |
-| 6 | `headlight_white` | white | 2 min | 0.1 g | the white pieces of the headlights |
+| 5 | `trim_black` | black | 9 min | 1.4 g | the trim, the glass of the headlights, the aerial |
+| 6 | `headlight_white` | white | 1 min | 0.1 g | the white pieces of the headlights |
 | 7 | `tail_light_black_red` | black, red, black | 2 min | 0.3 g | the light bar across the tail |
 | 8 | `mirrors_anthracite` | Anthracite Grey | 8 min | 0.5 g | the housings of the mirrors |
 | 9 | `body_anthracite` | Anthracite Grey | 8 h 32 min | 120 g | the body |
 
-- **Ironing:** on plates 3 to 6 the nozzle passes over the top faces once more, to make them smooth. Clean the nozzle before you start: when PETG is ironed, some of it can stick there.
+- **Ironing:** on plates 3 and 4 the nozzle passes over the top faces once more, to make them smooth. Clean the nozzle before you start: when PETG is ironed, some of it can stick there.
 - **Supports:** only the body has them, about 4 g, in the wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only.
-- **Layers:** the body and the mirrors use the finer **0.10mm FAST DETAIL** profile, because the hood and the roof are nearly flat, and at 0.20 mm every layer shows there as a step.
+- **Layers:** plates 5, 6, 8 and 9 use the finer **0.10mm FAST DETAIL** profile. The hood and the roof of the body are nearly flat, and at 0.20 mm every layer shows there as a step. The trim came out cleaner with fine layers and no ironing than ironed (see the photos below).
 - **The colour of the body:** no Prusament PETG is a metallic dark grey. Anthracite Grey is the closest to Nocturne Gray Metallic.
 
 Many of the small parts look alike. Take them off the sheet one by one, with these maps beside you. **Left and right are those of the driver.**
@@ -83,6 +83,30 @@ The rims, as they came off the printer and **before cleaning**: black, and then 
 ![The chassis with its axles and four wheels](docs/photos/wheels.jpg)
 
 The wheels on the chassis, put together without glue: the rims hold in the tyres, and the wheels on the axles.
+
+![The windows, the wing and the small parts of the mirrors, with a blob on the windscreen](docs/photos/glass_before.jpg)
+
+The windows, the wing, and the arms and glasses of the mirrors, as they came off the printer and **before cleaning**. This plate is ironed, and PETG sticks to the hot nozzle: it left a blob on the edge of the windscreen, just where the ironing ends, and thin threads on the faces.
+
+![The same parts without the blob](docs/photos/glass_after.jpg)
+
+The same parts after some cleaning: the blob is gone, and so are most of the threads.
+
+![The black trim, the glass of the headlights, the sensor bar and the aerial on the print sheet](docs/photos/trim_before.jpg)
+
+The black trim with the glass of the headlights, the curved sensor bar and the small aerial. This is the first try, **ironed** and before cleaning: there are threads on the wide strip, and the small windows of the headlights are not clean.
+
+![The same plate without ironing](docs/photos/trim_fine.jpg)
+
+The same plate **without ironing and with 0.10 mm layers**, straight from the printer. The fine diagonal lines of the top layer show, but the windows of the headlights are clear, and the threads are gone from the strip. The plate `trim_black` prints this way now.
+
+![The curved light bar, black with a red line](docs/photos/tail_light.jpg)
+
+The light bar of the tail: black, red and black again, with two colour changes. It prints standing and already curved, so nothing has to bend.
+
+![The two housings of the door mirrors in Anthracite Grey](docs/photos/mirrors.jpg)
+
+The housings of the door mirrors in Anthracite Grey, **before cleaning**: each is about 11 mm long. So close up, you can see the 0.10 mm layers on the faces that are nearly flat, and a few thin threads.
 
 ## Assembly
 

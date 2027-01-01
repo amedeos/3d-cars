@@ -57,7 +57,7 @@ def plates(car: Car) -> list[Plate]:
                          (Item("mirror_right", housing),
                           Item("mirror_left", housing.mirror(Plane.YZ))), profile=FINE)]
     lamps = [Plate(f"{lamp.name}_{lamp.colour}", lamp.colour,
-                   tuple(_panes(car, (backing(car, lamp),))), ironing=True)
+                   tuple(_panes(car, (backing(car, lamp),))), profile=FINE)
              for lamp in car.lamps if lamp in used(car) and lights(car, lamp)]
     for strip in bar.used(car):
         item = Item(strip.name, bar.make_bar(car, strip))
@@ -68,8 +68,11 @@ def plates(car: Car) -> list[Plate]:
             trim.append(item)
     if fin.fits(car):
         trim.append(Item("fin", fin.make_fin(car)))
-    thin = [Plate(name, "black", tuple(items), ironing=True)
-            for name, items in (("glass_and_wing_black", glass), ("trim_black", trim)) if items]
+    thin = []
+    if glass:
+        thin.append(Plate("glass_and_wing_black", "black", tuple(glass), ironing=True))
+    if trim:  # not ironed: that left threads on the strips, and PETG in the small windows
+        thin.append(Plate("trim_black", "black", tuple(trim), profile=FINE))
     gear = _running_gear(car) if wheels_fit(car) else []
     return [
         *gear,

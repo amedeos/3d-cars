@@ -31,8 +31,8 @@ from .skin import skin, unroll
 from .surface import closed, inside
 
 GLUE = 0.1  # under a panel (mm)
-# A strip of trim stands out of the body by one layer, as on the real car. So its top layer,
-# the one that shows, lies outside the pocket, and only the layer under it has to be smaller
+# A strip of trim stands out of the body by one step, as on the real car. So its top step,
+# the one that shows, lies outside the pocket, and only the step under it has to be smaller
 # than the sloping edge of the pocket.
 PROUD = P.LAYER
 OVERHANG = P.LINE_W / 2  # of the top layer over the one below it, at most (mm)
