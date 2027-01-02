@@ -95,7 +95,7 @@ def plan(layout: list[tuple[Plate, list[Placed]]], report: dict[str, list[str]],
                      "supports": [{"name": s.name, "zone": [round(v, 2) for v in s.zone],
                                    "reach": [round(v, 2) for v in s.reach]}
                                   for o in objects for s in o.supports],
-                     "profile": p.profile, "ironing": p.ironing,
+                     "profile": p.profile, "ironing": p.ironing, "brim": p.brim,
                      "problems": [f"{item.name}: {problem}" for item in p.items
                                   for problem in report[item.name]]}
             for p, objects in layout}

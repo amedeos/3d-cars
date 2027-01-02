@@ -88,7 +88,8 @@ def test_export_writes_parts_plates_and_plan(tmp_path, small_kit):
     assert json.loads((folder / "3mf/plan.json").read_text(encoding="utf-8"))["one"] == {
         "start": "black", "changes": [[1.0, "red"]],
         "bridges": {"cube 1": [2.0], "cube 2": [2.0]}, "supports": [],
-        "profile": "0.20mm STRUCTURAL @MK4IS 0.4", "ironing": False, "problems": []}
+        "profile": "0.20mm STRUCTURAL @MK4IS 0.4", "ironing": False, "brim": 0.0,
+        "problems": []}
     assert stored_colour_changes(folder / "3mf/one.3mf") == [(1.0, FILAMENTS["red"].upper())]
     assert stored_colour_changes(folder / "3mf/two.3mf") == []
 

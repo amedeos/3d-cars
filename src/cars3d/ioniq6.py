@@ -102,16 +102,18 @@ TRIM = (
                 (3330, 462), (3440, 480)), pair=True, draft=55),
     Band("grille", "around_front",
          lower=((0, 352), (60, 352), (160, 355)),
-         upper=((0, 425), (60, 424), (160, 420))),
+         upper=((0, 425), (60, 424), (160, 420)), standing=True),
     Band("side_vent", "around_front",
          lower=((192, 312), (270, 314), (335, 330), (366, 338)),
-         upper=((192, 530), (240, 512), (300, 450), (350, 392), (366, 377)), pair=True),
+         upper=((192, 530), (240, 512), (300, 450), (350, 392), (366, 377)), pair=True,
+         standing=True, brim=4),
     Band("front_lip", "around_front",
          lower=((0, 240), (200, 205), (500, 185)),
-         upper=((0, 318), (200, 286), (500, 270))),
+         upper=((0, 318), (200, 286), (500, 270)), standing=True),
     Band("rear_cladding", "around_rear",
          lower=((4855, 330), (4800, 295), (4700, 255), (4400, 220), (4150, 190)),
-         upper=((4855, 605), (4790, 600), (4700, 575), (4530, 548), (4150, 527)), draft=62),
+         upper=((4855, 605), (4790, 600), (4700, 575), (4530, 548), (4150, 527)), draft=62,
+         standing=True, brim=4),
 )
 
 # The headlights. Their outline comes from the side view, the lights in them from the photos: two

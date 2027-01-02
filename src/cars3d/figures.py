@@ -10,7 +10,7 @@ import numpy as np
 from build123d import Box, Part, Plane, Pos, Solid
 from PIL import Image, ImageDraw, ImageFont
 
-from . import bar, chassis, fin, mirror, panels, wheels
+from . import bar, chassis, fin, mirror, panels, standing, wheels
 from .car import Car
 from .render import _meshes, _vertices, fit, render
 from .skin import skin
@@ -74,7 +74,7 @@ def figures(car: Car, body: Part) -> list[Figure]:
     paint = car.body_colour
 
     def black(name: str) -> Coloured:
-        return panels.fitted(car, names[name]), "black"
+        return standing.fitted(car, names[name]), "black"
 
     def left(name: str) -> Coloured:
         return _left(black(name)[0]), "black"

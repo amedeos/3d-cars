@@ -54,7 +54,7 @@ def words(root: ElementTree.Element) -> list[str]:
 def test_the_maps_of_the_readme_show_the_plates(maps):
     # after a change of the layout: `cars3d render`, and copy them to docs/ again
     shown = sorted((Path(__file__).parents[1] / "docs").glob("map_*.svg"))
-    assert len(shown) == 4
+    assert len(shown) == 5
     for path in shown:
         old, new = ElementTree.parse(path).getroot(), maps[path.stem.removeprefix("map_")]
         assert words(old) == words(new), path.name

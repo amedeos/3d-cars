@@ -5,6 +5,9 @@ about 1 % (skin.unroll). The strips round the nose and the tail change by up to 
 prints flat, without the steps that layers draw on a sloping surface. A few layers of PETG bend
 to the shape of the car, and glue holds them in a pocket.
 
+Some strips of the trim print standing instead, already curved (`Band.standing`, standing.py). Their
+pockets are the ones of this module.
+
 The outer face is on top. The owner has only the textured sheet: on the bed, the glass would
 come out rough. The rough side is the one with the glue.
 

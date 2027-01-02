@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> None:
 
 def _run(command: str, car) -> int:
     if command == "list":
-        from . import bar, fin, mirror, seams, wheels
+        from . import bar, fin, mirror, seams, standing, wheels
         from .filaments import SHELF
         from .kit import plates
         from .panels import fits, lights
@@ -58,6 +58,11 @@ def _run(command: str, car) -> int:
             missing += ["wheels", "chassis"]
         if missing:
             print(f"left out, too small to print at 1:{car.scale:g}: {', '.join(missing)}")
+        flat = [band.name for band in car.trim
+                if band.standing and fits(car, band) and not standing.stands(car, band)]
+        if flat:
+            print(f"too low to stand at 1:{car.scale:g}, so they print flat and have to bend: "
+                  f"{', '.join(flat)}")
         for lamp in car.lamps:
             if fits(car, lamp) and len(lights(car, lamp)) < len(lamp.lit):
                 print(f"{lamp.name}: only {len(lights(car, lamp))} of its {len(lamp.lit)} lights "
