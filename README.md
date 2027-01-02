@@ -34,15 +34,17 @@ All in **Prusament PETG**, on the textured sheet. Times and weights are estimate
 | 2 | `running_gear_black` | black | 1 h 32 min | 37 g | the chassis, two axles, four tyres |
 | 3 | `rims_black_grey` | black, then grey | 47 min | 9 g | four rims |
 | 4 | `glass_and_wing_black` | black | 1 h 24 min | 5 g | the windows, the wing, the arms and the glasses of the mirrors |
-| 5 | `trim_black` | black | 9 min | 1.4 g | the trim, the glass of the headlights, the aerial |
-| 6 | `headlight_white` | white | 1 min | 0.1 g | the white pieces of the headlights |
-| 7 | `tail_light_black_red` | black, red, black | 2 min | 0.3 g | the light bar across the tail |
-| 8 | `mirrors_anthracite` | Anthracite Grey | 8 min | 0.5 g | the housings of the mirrors |
-| 9 | `body_anthracite` | Anthracite Grey | 8 h 29 min | 120 g | the body |
+| 5 | `trim_black` | black | 7 min | 0.8 g | the sills, the grille, the front lip, the sensor bar, the glass of the headlights, the aerial |
+| 6 | `trim_with_brim_black` | black | 18 min | 1.1 g | the rear cladding and the side vents |
+| 7 | `headlight_white` | white | 1 min | 0.1 g | the white pieces of the headlights |
+| 8 | `tail_light_black_red` | black, red, black | 2 min | 0.3 g | the light bar across the tail |
+| 9 | `mirrors_anthracite` | Anthracite Grey | 8 min | 0.5 g | the housings of the mirrors |
+| 10 | `body_anthracite` | Anthracite Grey | 8 h 29 min | 120 g | the body |
 
 - **Ironing:** on plates 3 and 4 the nozzle passes over the top faces once more, to make them smooth. Clean the nozzle before you start: when PETG is ironed, some of it can stick there.
 - **Supports:** only the body has them, about 4 g, in the wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only.
-- **Layers:** plates 5, 6, 8 and 9 use the finer **0.10mm FAST DETAIL** profile. The hood and the roof of the body are nearly flat, and at 0.20 mm every layer shows there as a step. The trim came out cleaner with fine layers and no ironing than ironed (see the photos below).
+- **Brim:** plate 6 prints thin walls, one line wide and up to 13 mm high. A brim of 4 mm holds them on the sheet, and the project has it already set. Plate 5 has the same walls, but only 3 mm high, and needs none: wash the sheet before you print it.
+- **Layers:** plates 5, 6, 7, 9 and 10 use the finer **0.10mm FAST DETAIL** profile. The hood and the roof of the body are nearly flat, and at 0.20 mm every layer shows there as a step. The trim came out cleaner with fine layers and no ironing than ironed (see the photos below).
 - **The colour of the body:** no Prusament PETG is a metallic dark grey. Anthracite Grey is the closest to Nocturne Gray Metallic.
 
 Many of the small parts look alike. Take them off the sheet one by one, with these maps beside you. **Left and right are those of the driver.**
@@ -50,6 +52,8 @@ Many of the small parts look alike. Take them off the sheet one by one, with the
 ![Map of the plate with the windows](docs/map_glass_and_wing_black.svg)
 
 ![Map of the plate with the trim](docs/map_trim_black.svg)
+
+![Map of the plate with the rear cladding and the side vents](docs/map_trim_with_brim_black.svg)
 
 ![Map of the plate with the white pieces of the headlights](docs/map_headlight_white.svg)
 
@@ -100,6 +104,14 @@ The black trim with the glass of the headlights, the curved sensor bar and the s
 
 The same plate **without ironing and with 0.10 mm layers**, straight from the printer. The fine diagonal lines of the top layer show, but the windows of the headlights are clear, and the threads are gone from the strip. The plate `trim_black` prints this way now.
 
+![The rear cladding, the front lip and the grille on the print sheet, standing in a brim](docs/photos/trim_standing.jpg)
+
+The rear cladding, the front lip and the grille, **standing and already curved**: walls of one line, 0.45 mm thick, in a brim. Flat, as in the two photos before, they did not want to stay in their pockets round the corners of the car. These drop into place.
+
+![The front lip and the grille on the print sheet, without a brim](docs/photos/grille_and_lip.jpg)
+
+The front lip and the grille once more, without the brim: they are low enough to hold on the sheet alone, and there is nothing to cut off.
+
 ![The curved light bar, black with a red line](docs/photos/tail_light.jpg)
 
 The light bar of the tail: black, red and black again, with two colour changes. It prints standing and already curved, so nothing has to bend.
@@ -130,7 +142,7 @@ The figures show the parts of each step apart from the car. A red line leads fro
 
 You need a superglue gel, tweezers and some masking tape. Three rules:
 
-- **Try every part dry before you glue it.** Nothing needs force or heat. If a part does not go in, look for a rest of support or a thread of plastic first.
+- **Try every part dry before you glue it.** Nothing needs heat, and only the windows and the glass of the headlights have to bend. If a part does not go in, look for a rest of support or a thread of plastic first.
 - **Use little glue,** on the floor of the pocket and not on the part. Superglue can leave a white haze on black parts.
 - **The smooth face looks outwards** on every flat part, black or white. The rough one, from the textured sheet, is the one with the glue. **The tyres are the other way round:** their rough side looks outwards, because it looks like rubber.
 
@@ -144,16 +156,23 @@ Let it cool down, and break the branches of the supports off by hand from outsid
 
 ![The windows and the wing apart from the body](docs/step_windows.png)
 
-1. Bend each window into its pocket: the windscreen, the rear window, `side_window_left` and `side_window_right`. Press it in from the middle to the edges, and hold it for a minute. On the side windows, the slot for the mirror is in front, and the thin tip points to the rear. The small bevel on the edges faces the car.
-2. Glue the wing onto the step behind the rear window, with its straighter long edge towards the window. It reaches over the step on every side, most of all at the rear.
+1. Bend the two **side edges** of the windscreen and of the rear window first, between your fingers and a little at a time, the smooth face outwards. In the middle these windows are nearly flat, but in the last 5 mm on each side the windscreen turns by about 35°. You cannot bend it that much in the pocket. Flat, it looks a little too wide: that is right.
+2. Put in the windscreen, the rear window, `side_window_left` and `side_window_right`. Press each one in from the middle to the edges, hold the corners down with masking tape, and leave it until the glue is dry. On the side windows, the slot for the mirror is in front, and the thin tip points to the rear. The small bevel on the edges faces the car.
+3. Glue the wing onto the step behind the rear window, with its straighter long edge towards the window. It reaches over the step on every side, most of all at the rear.
 
 ### 3. The trim
 
 ![The trim of the nose and a sill apart from the body](docs/step_trim.png)
 
-1. Slide the **sensor bar** into the nose from the front. It has its shape already.
-2. Glue in the **grille**, the two **side vents** and the two **sills**, each left and right one on its own side.
-3. Bend the **front lip** and the **rear cladding** round the corners: glue the middle first, let it hold, and then work towards the ends. Masking tape holds the ends until the glue is dry.
+The sensor bar, the grille, the side vents, the front lip and the rear cladding have their shape already: nothing has to bend. The edge that stood on the print sheet is always **the lower one**. It feels a little rough, and the upper one leans outwards a little.
+
+1. Cut the **brim** off the rear cladding and the side vents: run a sharp knife along the foot of the wall, on both sides, and break the brim off in short pieces. Hold the part by its brim, and do not pull at the thin wall.
+2. Slide the **sensor bar** into the nose from the front.
+3. Glue in the **grille** and the two **side vents**, each vent on its own side.
+4. Slide the **front lip** onto the nose from the front, and the **rear cladding** onto the tail from behind. Glue the middle first, and then the ends beside the wheels. Masking tape holds them until the glue is dry.
+5. Glue in the two **sills**. They are flat, and each has its own side.
+
+In the middle, the front lip hangs 1.1 mm under the body, and the rear cladding almost 3 mm. This is on purpose: they need a level edge to stand on the print sheet, and they hide the edge of the body that was rough from the supports.
 
 All of them stand out of the body by 0.2 mm, like the trim of the real car.
 
@@ -165,7 +184,7 @@ All of them stand out of the body by 0.2 mm, like the trim of the real car.
 
 1. Slide the **light bar** into the tail from behind. It has its shape already, and must go in without force. Then take it out, put a thin line of glue on the floor of the pocket, and push it in again.
 2. Glue a **white piece** into the deep part of the pocket of each headlight, on the left and on the right. The two pieces are mirror images of each other: the map tells which one belongs on the left and which one on the right.
-3. Glue the **black glass** of the headlight over it. The long, thin tip points to the rear, along the fender. The white shows through the eight small windows.
+3. Glue the **black glass** of the headlight over it. It is flat and only 0.4 mm thick: bend it a little between your fingers first, like the windscreen. The long, thin tip points to the rear, along the fender. The white shows through the eight small windows.
 
 ### 5. The door mirrors
 
