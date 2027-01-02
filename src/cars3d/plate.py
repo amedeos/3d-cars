@@ -67,6 +67,8 @@ class Plate:
 
     A change is (print_z, filament): the M600 comes before the layer whose top is print_z.
     `ironing` passes the hot nozzle once more over the top faces: for flat faces that show.
+    `brim` is the width of the flat rim (mm) that holds thin, tall parts on the bed. It has to be
+    cut off after the print.
     """
 
     name: str
@@ -75,6 +77,7 @@ class Plate:
     changes: tuple[tuple[float, str], ...] = ()
     profile: str = STRUCTURAL
     ironing: bool = False
+    brim: float = 0.0
 
     def __post_init__(self) -> None:
         if not self.items:
@@ -87,6 +90,8 @@ class Plate:
             raise ValueError(f"plate {self.name}: unknown filament {', '.join(unknown)}")
         if self.profile not in PROFILES:
             raise ValueError(f"plate {self.name}: unknown print profile {self.profile!r}")
+        if self.brim < 0:
+            raise ValueError(f"plate {self.name}: a brim of {self.brim} mm")
         heights = [z for z, _ in self.changes]
         if heights != sorted(set(heights)):
             raise ValueError(f"plate {self.name}: the colour changes must go up")
@@ -113,11 +118,12 @@ class Placed:
 
 def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[Placed]:
     """Every copy on the bed, in the order of the plate, close together round the middle
-    (layout.py). Raises ValueError if they do not fit."""
+    (layout.py), `gap` from brim to brim. Raises ValueError if they do not fit."""
     copies = [(name, item) for item in plate.items for name in item.labels()]
     boxes = [item.part.bounding_box() for _, item in copies]
     large = max(boxes, key=lambda bb: max(bb.size.X / P.BED[0], bb.size.Y / P.BED[1])).size
-    if large.X > P.BED[0] or large.Y > P.BED[1]:
+    rim = 2 * plate.brim
+    if large.X + rim > P.BED[0] or large.Y + rim > P.BED[1]:
         raise ValueError(f"plate {plate.name} needs {large.X:.0f} x {large.Y:.0f} mm: the bed is "
                          f"{P.BED[0]:.0f} x {P.BED[1]:.0f} mm")
     if len(copies) == 1:
@@ -125,7 +131,7 @@ def placed(plate: Plate, gap: float = P.PLATE_GAP) -> list[Placed]:
     else:
         shapes = {id(item): shadow(item.part) for item in plate.items}
         shapes = [shapes[id(item)] for _, item in copies]
-        layout = pack(shapes, gap)
+        layout = pack(shapes, gap + rim)
         if layout is None:
             raise ValueError(f"plate {plate.name}: its parts do not fit on the bed together, the "
                              f"bed is {P.BED[0]:.0f} x {P.BED[1]:.0f} mm")

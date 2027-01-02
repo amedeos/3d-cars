@@ -24,6 +24,16 @@ def test_placed_parts_lie_on_the_bed_and_keep_their_distance():
             assert gap >= P.PLATE_GAP - 1e-6
 
 
+def test_the_brims_of_two_parts_do_not_touch():
+    wall = Item("a", block(60, 1), copies=2)
+    (one, two), (_, far) = (placed(Plate("p", "black", (wall,), brim=brim)) for brim in (0, 4))
+    here, there, away = (o.part.bounding_box().center().Y for o in (one, two, far))
+    assert abs(here - there) >= 1 + P.PLATE_GAP
+    assert abs(away - P.BED[1] / 2) * 2 >= 1 + P.PLATE_GAP + 8
+    with pytest.raises(ValueError, match="needs 245 x 10"):
+        placed(Plate("p", "black", (Item("a", block(245, 10)),), brim=4))
+
+
 def test_the_zones_for_support_move_with_the_part():
     end = (20, -12, 0, 25, -2, 1)  # its left end
     item = Item("a", block(20, 10), supports=(Support("end", end, end),))
@@ -47,6 +57,7 @@ def test_a_plate_that_does_not_fit_is_an_error():
     ({"profile": "0.20mm"}, "unknown print profile"),
     ({"changes": ((2.0, "red"), (1.0, "white"))}, "must go up"),
     ({"changes": ((1.0, "red"),), "profile": FINE}, "grid"),
+    ({"brim": -1}, "a brim of -1"),
 ])
 def test_a_plate_that_cannot_print_as_designed_is_an_error(kw, message):
     with pytest.raises(ValueError, match=message):

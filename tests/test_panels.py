@@ -6,7 +6,7 @@ from build123d import Plane, Rot
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 
-from cars3d import body, export, kit, panels, seams, shell
+from cars3d import body, export, kit, panels, seams, shell, standing
 from cars3d import params as P
 from cars3d.car import Band
 from cars3d.ioniq6 import IONIQ6 as CAR
@@ -14,11 +14,19 @@ from cars3d.skin import skin, unroll
 from cars3d.surface import closed
 
 WHITE = tuple(panels.backing(CAR, lamp) for lamp in CAR.lamps)  # the pieces under the glass
-FLAT = CAR.panels + WHITE
+ALL = CAR.panels + WHITE
+# what really prints flat. The other strips stand (test_standing.py), in the same pockets
+FLAT = tuple(panel for panel in ALL if not standing.stands(CAR, panel))
+POCKETS = pytest.mark.parametrize("panel", ALL, ids=[p.name for p in ALL])
 PANELS = pytest.mark.parametrize("panel", FLAT, ids=[p.name for p in FLAT])
 SIDE = CAR.windows[0]
 BANDS = CAR.trim + CAR.lamps + WHITE
 STRIPS = pytest.mark.parametrize("band", BANDS, ids=[b.name for b in BANDS])
+FLAT_STRIPS = pytest.mark.parametrize("band", [b for b in FLAT if isinstance(b, Band)],
+                                      ids=[b.name for b in FLAT if isinstance(b, Band)])
+# the radius to which each flat part has to bend, in its tightest place (mm)
+SHARPEST = {"side_window": 5.6, "windscreen": 4.0, "rear_window": 7.4, "sill": 47.9,
+            "headlight": 6.2, "headlight_light": 13.0}
 LAMPS = pytest.mark.parametrize("lamp", CAR.lamps, ids=[b.name for b in CAR.lamps])
 
 
@@ -26,28 +34,6 @@ LAMPS = pytest.mark.parametrize("lamp", CAR.lamps, ids=[b.name for b in CAR.lamp
 def test_a_panel_bends_to_the_car_almost_without_stretching(panel):
     _, strain = panels.flat(CAR, panel)
     assert strain < 0.02
-
-
-def smallest_radius(band, table) -> float:
-    """Of the bends along the middle of a strip: `table` as in edges()."""
-    a, low, high = table.T
-    middle = panels.half_way(CAR, band)
-    path = np.array([middle(b, np.interp(b, a, (low + high) / 2))
-                     for b in np.linspace(a[0], a[-1], 200)])
-    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-    even = np.arange(0, along[-1], 0.6)
-    steps = np.diff(np.column_stack([np.interp(even, along, path[:, k]) for k in range(3)]), axis=0)
-    steps /= np.linalg.norm(steps, axis=1, keepdims=True)
-    if len(steps) < 3:
-        return np.inf
-    turn = np.arccos(np.clip((steps[2:] * steps[:-2]).sum(axis=1), -1, 1))
-    return 2 * 0.6 / max(turn.max(), 1e-9)
-
-
-@pytest.mark.parametrize("band", CAR.trim, ids=[b.name for b in CAR.trim])
-def test_a_strip_is_thin_enough_for_its_sharpest_corner(band):
-    # bent to a radius r, the faces of a strip stretch by half its thickness over r
-    assert panels.thick(band) / 2 / smallest_radius(band, panels.edges(CAR, band)) < 0.04
 
 
 def bend(band, a, z, d) -> float:
@@ -60,15 +46,20 @@ def bend(band, a, z, d) -> float:
     return np.abs(np.linalg.eigvals(np.linalg.solve(along @ along.T, second + second.T) / 2)).max()
 
 
-@pytest.mark.parametrize("piece", CAR.lamps + WHITE, ids=[b.name for b in CAR.lamps + WHITE])
-def test_both_pieces_of_a_lamp_bend_cold(piece):
-    # the same limit as for the trim. No piece may need heat: the owner wants a simple assembly
-    shape = panels.visible(CAR, piece).buffer(-0.3)
-    x0, z0, x1, z1 = shape.bounds
-    points = [(x, z) for x in np.linspace(x0, x1, 40) for z in np.linspace(z0, z1, 9)
-              if shape.contains(Point(x, z))]
-    assert len(points) > 100
-    assert panels.thick(piece) / 2 * max(bend(piece, *p, 0.5) for p in points) < 0.041
+@PANELS
+def test_no_flat_part_bends_more_sharply_than_the_windscreen(panel):
+    # the windscreen is nearly flat in the middle, and turns by about 35 degrees in the last 5 mm
+    # on each side, to a radius of 6 to 8 mm and to 4 mm in a corner. The owner got it into its
+    # pocket by hand, but only with patience: no new part may be worse
+    assert set(SHARPEST) == {part.name for part in FLAT}
+    shape = panels.visible(CAR, panel).buffer(-0.5)
+    x0, y0, x1, y1 = shape.bounds
+    points = [(x, y) for x in np.arange(x0, x1, 0.6) for y in np.arange(y0, y1, 0.6)
+              if shape.contains(Point(x, y))]
+    radius = 1 / max(bend(panel, *p, 0.5) for p in points)
+    assert radius == pytest.approx(SHARPEST[panel.name], rel=0.05)
+    # the faces stretch by half the thickness over the radius
+    assert panels.thick(panel) / 2 / radius < 0.08
 
 
 @pytest.mark.parametrize("window", CAR.windows, ids=[w.name for w in CAR.windows])
@@ -142,7 +133,7 @@ def test_the_ends_of_the_car_are_on_the_centre_line():
     assert surface.turned("around_front", CAR.mm(20), CAR.mm(400)) > 1
 
 
-@STRIPS
+@FLAT_STRIPS
 def test_the_layer_that_shows_has_the_next_one_under_it(band):
     top, *below = panels._layers(CAR, band)
     for layer in below:
@@ -150,7 +141,7 @@ def test_the_layer_that_shows_has_the_next_one_under_it(band):
         top = layer
 
 
-@STRIPS
+@FLAT_STRIPS
 def test_a_strip_clears_the_sloping_edge_of_its_pocket(band):
     # under the skin, the pocket gets smaller by the draft at the upper edge
     layers = panels._layers(CAR, band)
@@ -164,7 +155,7 @@ def test_a_strip_clears_the_sloping_edge_of_its_pocket(band):
         assert play > 0.1  # mm; the design has CLEAR, and corners take a little of it
 
 
-@STRIPS
+@FLAT_STRIPS
 def test_the_printed_edge_of_a_strip_is_even(band):
     # against the points that unroll() itself laid flat: nothing is interpolated between them
     to_flat, _ = panels.flat(CAR, band)
@@ -203,7 +194,7 @@ def test_a_strip_too_narrow_for_the_scale_is_left_out(scale, out):
             assert lost < 0.05 * layer.area, band.name
 
 
-@PANELS
+@POCKETS
 def test_the_points_of_the_outline_lie_on_the_body(panel):
     whole = closed(body.grid(CAR)).shells()[0]  # with the flat ends at the nose and the tail
     lift = getattr(skin(CAR), panel.view)
@@ -283,7 +274,7 @@ def test_a_bent_pane_is_not_too_wide_for_its_pocket(panel):
     assert checked >= 8
 
 
-@PANELS
+@POCKETS
 def test_a_pocket_leaves_a_wall_to_the_empty_inside(panel):
     # the vault is far from the windows; behind the trim are the rooms for the wheels
     lines = 2 if isinstance(panel, Band) else 3

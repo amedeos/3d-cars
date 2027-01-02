@@ -272,9 +272,10 @@ def car_items(car: Car) -> list:
     from build123d import Plane
 
     from . import bar, chassis, fin, mirror, wheels
-    from .panels import fitted, lights, lights_on_car, used
+    from .panels import lights, lights_on_car, used
     from .shell import make_body
     from .spoiler import fitted as fitted_wing
+    from .standing import fitted
 
     items = [(make_body(car), car.body_colour)]
     if wheels.fits(car):

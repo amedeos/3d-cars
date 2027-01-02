@@ -46,6 +46,8 @@ class Band:
     layers: int = 2  # thin, to bend round a corner
     draft: float = 50.0  # of the upper edge: the lower flank leans outwards
     lines: tuple = ()
+    standing: bool = False  # it prints on its lower edge, already curved (standing.py)
+    brim: float = 0.0  # round its foot (printed mm): then the strip has a plate of its own
 
 
 @dataclass(frozen=True)

@@ -48,11 +48,15 @@ for obj in cfg.get("air", []) if probe and "--no-dont-support-bridges" in args e
     lines += [f"M486 S{obj}", ";TYPE:Support material interface", "G1 X10 Y10 E.5", "M486 S-1"]
 if ("--ironing" in args or "; ironing = 1" in (config or "")) and not cfg.get("rough"):
     lines.append(";TYPE:Ironing")
+brim = args[args.index("--brim-width") + 1] if "--brim-width" in args else ("0" if config is None
+       else [l for l in config.splitlines() if "brim_width" in l][0].split(" = ")[1])
+if float(brim) and not cfg.get("bare"):
+    lines.append(";TYPE:Skirt/Brim")
 for x, y in cfg.get("hidden" if probe else "branches", []) if auto else []:
     lines += [";TYPE:Support material", f"G1 X{x} Y{y} F900", f"G1 X{x + 1} Y{y} E.2"]
 lines += ["; estimated printing time (normal mode) = 5m 1s", "; filament used [g] = 1.23",
           "; prusaslicer_config = begin", "; printer_settings_id = MK4", "; binary_gcode = 0",
-          "; print_settings_id = STRUCTURAL", f"; ironing = {int('--ironing' in args)}", f"; support_material_auto = {int(auto)}", f"; filament_colour = {colour}",
+          "; print_settings_id = STRUCTURAL", f"; ironing = {int('--ironing' in args)}", f"; support_material_auto = {int(auto)}", f"; filament_colour = {colour}", f"; brim_width = {brim}",
           "; prusaslicer_config = end"]
 pathlib.Path(out).write_text("\\n".join(lines) + "\\n")
 '''
@@ -63,11 +67,11 @@ def run(tmp_path, monkeypatch):
     """run(**cfg) slices the exported plates with a fake PrusaSlicer that behaves like cfg."""
     cube = Pos(0, 0, 2) * Box(10, 10, 4)
 
-    def design(part=cube, bridges=(2.0,), supports=(), ironing=False):
+    def design(part=cube, bridges=(2.0,), supports=(), ironing=False, brim=0):
         monkeypatch.setattr(export, "plates", lambda car: [
             Plate("cubes", "black",
                   (Item("cube", part, copies=2, bridges=bridges, supports=supports),),
-                  changes=((1.0, "red"),), ironing=ironing)])
+                  changes=((1.0, "red"),), ironing=ironing, brim=brim)])
         export.export_all(IONIQ6, tmp_path / "out")
     design()
     script = tmp_path / "fake.py"
@@ -165,6 +169,15 @@ def test_a_plate_that_wants_ironing_gets_it_in_the_project_too(run, capsys):
         assert "; ironing = 1" in z.read(slicer.CONFIG_ENTRY).decode()
 
 
+def test_a_plate_that_wants_a_brim_gets_it_in_the_project_too(run, capsys):
+    run.design(brim=4)
+    assert run(bare=True) == 1
+    assert "a brim of 0 mm, the design wants 4" in capsys.readouterr().out
+    assert run() == 0
+    with slicer.zipfile.ZipFile(run.plate) as z:
+        assert "; brim_width = 4" in z.read(slicer.CONFIG_ENTRY).decode()
+
+
 def test_a_plate_without_supports_prints_none():
     assert slicer.outside_issues([], []) == []
     assert "outside the zones" in slicer.outside_issues([(1, 2, 3)], [])[0]
@@ -218,7 +231,8 @@ def test_the_plan_decides_not_the_3mf(run, capsys):
     ("{half", "cannot read"), ("[]", "not a plan"), ("{}", "no plates"),
     ('{"cubes": {"start": "black"}}', "no complete entry"),
     (json.dumps({"gone": {"start": "black", "changes": [], "bridges": {}, "supports": [],
-                          "profile": "x", "ironing": False, "problems": []}}), "gone"),
+                          "profile": "x", "ironing": False, "brim": 0, "problems": []}}),
+     "gone"),
 ])
 def test_a_bad_plan_is_a_message_not_a_traceback(run, capsys, text, message):
     run.plate.with_name("plan.json").write_text(text)

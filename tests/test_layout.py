@@ -35,7 +35,7 @@ def test_every_plate_is_compact_and_in_the_middle(plates):
         shapes = [layout.shadow(one.part) for one in placed(plate)]
         assert all(is_on_the_bed(shape) for shape in shapes), plate.name
         if len(shapes) > 1:
-            assert least_gap(shapes) >= P.PLATE_GAP, plate.name
+            assert least_gap(shapes) >= P.PLATE_GAP + 2 * plate.brim, plate.name
             # in rows, three plates reached 110 to 128 mm from the middle
             assert layout.reach(shapes) < 95, plate.name
         x0, y0, x1, y1 = union_all(shapes).bounds
@@ -46,7 +46,7 @@ def test_which_plates_are_ironed_and_which_have_fine_layers(plates):
     # from the first prints: see "How the trim is built" in AGENTS.md
     assert {p.name for p in plates if p.ironing} == {"rims_black_grey", "glass_and_wing_black"}
     assert {p.name for p in plates if p.profile == FINE} == {
-        "trim_black", "headlight_white", "mirrors_anthracite", "body_anthracite"}
+        "trim_black", "trim_with_brim_black", "headlight_white", "mirrors_anthracite", "body_anthracite"}
 
 
 def test_the_parts_only_move(plates):

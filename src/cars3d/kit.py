@@ -2,7 +2,7 @@
 
 from build123d import Plane
 
-from . import bar, fin, mirror
+from . import bar, fin, mirror, standing
 from . import params as P
 from .car import Car, Panel
 from .chassis import gauge_axle, make_chassis, make_gauge
@@ -15,14 +15,15 @@ from .wheels import fits as wheels_fit
 
 
 def _panes(car: Car, panels: tuple[Panel, ...]) -> list[Item]:
-    """The panels, the face that shows on top."""
+    """The panels: flat, the face that shows on top, or standing (standing.py)."""
     out = []
     for panel in panels:
+        make = standing.make_strip if standing.stands(car, panel) else pane
         if panel.pair:
-            out += [Item(f"{panel.name}_right", pane(car, panel)),
-                    Item(f"{panel.name}_left", pane(car, panel, left=True))]
+            out += [Item(f"{panel.name}_right", make(car, panel)),
+                    Item(f"{panel.name}_left", make(car, panel, left=True))]
         else:
-            out.append(Item(panel.name, pane(car, panel)))
+            out.append(Item(panel.name, make(car, panel)))
     return out
 
 
@@ -42,8 +43,10 @@ def _running_gear(car: Car) -> list[Plate]:
 
 def plates(car: Car) -> list[Plate]:
     colour = car.body_colour
-    glass, trim = (_panes(car, tuple(p for p in group if p in used(car)))
-                   for group in (car.windows, car.trim + car.lamps))
+    thin_parts = [panel for panel in used(car) if panel not in car.windows]
+    tall = [band for band in thin_parts if standing.stands(car, band) and band.brim]
+    glass, trim = (_panes(car, tuple(group)) for group in (
+        car.windows, [band for band in thin_parts if band not in tall]))
     if car.wing:  # as thin and as smooth as the windows, and in the same black
         glass.append(Item("wing", make_wing(car)))
     mirrors = []
@@ -73,6 +76,9 @@ def plates(car: Car) -> list[Plate]:
         thin.append(Plate("glass_and_wing_black", "black", tuple(glass), ironing=True))
     if trim:  # not ironed: that left threads on the strips, and PETG in the small windows
         thin.append(Plate("trim_black", "black", tuple(trim), profile=FINE))
+    if tall:  # thin walls that would fall over without a brim
+        thin.append(Plate("trim_with_brim_black", "black", tuple(_panes(car, tuple(tall))),
+                          profile=FINE, brim=max(band.brim for band in tall)))
     gear = _running_gear(car) if wheels_fit(car) else []
     return [
         *gear,
