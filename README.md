@@ -38,7 +38,7 @@ All in **Prusament PETG**, on the textured sheet. Times and weights are estimate
 | 6 | `headlight_white` | white | 1 min | 0.1 g | the white pieces of the headlights |
 | 7 | `tail_light_black_red` | black, red, black | 2 min | 0.3 g | the light bar across the tail |
 | 8 | `mirrors_anthracite` | Anthracite Grey | 8 min | 0.5 g | the housings of the mirrors |
-| 9 | `body_anthracite` | Anthracite Grey | 8 h 32 min | 120 g | the body |
+| 9 | `body_anthracite` | Anthracite Grey | 8 h 29 min | 120 g | the body |
 
 - **Ironing:** on plates 3 and 4 the nozzle passes over the top faces once more, to make them smooth. Clean the nozzle before you start: when PETG is ironed, some of it can stick there.
 - **Supports:** only the body has them, about 4 g, in the wheel arches and under the edge at the nose and at the tail. The project that `slice` writes has them already set: organic, from the bed only.
@@ -108,6 +108,22 @@ The light bar of the tail: black, red and black again, with two colour changes. 
 
 The housings of the door mirrors in Anthracite Grey, **before cleaning**: each is about 11 mm long. So close up, you can see the 0.10 mm layers on the faces that are nearly flat, and a few thin threads.
 
+![The two white pieces of the headlights on the print sheet](docs/photos/headlight_white.jpg)
+
+The white pieces that lie under the glass of the headlights, as they came off the printer. Each is about 11 mm long. They print with 0.10 mm layers and without ironing, like the trim.
+
+![The body on the printer, with its roof still open](docs/photos/body_printing.jpg)
+
+The body after about eight hours, at 49 mm of 54. The roof is still open, so you can see the infill and the hollow inside. The organic supports stand in the wheel arches, and under the edges at the nose and at the tail.
+
+![The finished body on the print sheet, with its supports](docs/photos/body_supports.jpg)
+
+The finished body from the right, **before the supports come off**. The steps on its roof are crooked polygons, because the triangles in the file of this print were too large. This is corrected: with the files of today, the steps follow the curve of the roof. They do not go away, because the roof is nearly flat.
+
+![The body from below, without its supports](docs/photos/body_below.jpg)
+
+The same body from below, without its supports and **before the last cleaning**; the nose is on the right. The edges at the nose and at the tail stay rough where the supports touched them, but they are under the car.
+
 ## Assembly
 
 The figures show the parts of each step apart from the car. A red line leads from every part to its place. Where they show only the left part of a pair, the right one goes in the same way, as a mirror image.
@@ -122,7 +138,7 @@ You need a superglue gel, tweezers and some masking tape. Three rules:
 
 ![Where the supports of the body stand](docs/step_supports.png)
 
-Let it cool down, and break the branches of the supports off by hand from outside. They stand in the four arches, and under the edge at the nose and at the tail. They are organic supports: a thin tree in every arch, a second row about 1 cm further in in the two rear arches, and low rows of twigs under the two edges. **Do not forget the second row:** it stands where the rear axle and the rear wheels go, and it is hard to see from outside. Look from below. In the figure they are orange; on the print they have the colour of the body. Pliers help in the arches.
+Let it cool down, and break the branches of the supports off by hand from outside. They stand in the four arches, and under the edge at the nose and at the tail. They are organic supports: a thin tree in every arch, a second row about 1 cm further in in the two rear arches, and low rows of twigs under the two edges. **Do not forget the second row:** it stands where the rear axle and the rear wheels go, and it is hard to see from outside. Look from below. In the figure they are orange; on the print they have the colour of the body. Pliers help in the arches. The last photo [above](#the-first-print) shows the body after this step. Then scrape the rests off the inner edge of the two rear arches, where the wheels turn, and pull the threads out of the two slots for the front axle.
 
 ### 2. The windows and the wing
 

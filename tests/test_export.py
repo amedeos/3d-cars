@@ -1,13 +1,17 @@
 import json
+import re
 import zipfile
 
+import numpy as np
 import pytest
+import trimesh
 from build123d import Box, Part, Pos
 
-from cars3d import export, kit
+from cars3d import export, kit, shell
 from cars3d.filaments import FILAMENTS
 from cars3d.ioniq6 import IONIQ6
-from cars3d.plate import Item, Plate
+from cars3d.plate import Item, Plate, placed
+from cars3d.skin import Skin
 from cars3d.slicer import stored_colour_changes
 
 CUBE = Pos(0, 0, 2) * Box(10, 10, 4)
@@ -31,6 +35,43 @@ KIT = [item for plate in kit.plates(IONIQ6) for item in plate.items]
 def test_every_part_of_the_kit_is_printable(item):
     assert export.check(item.part) == []
     assert export.mesh_problems(item.part) == []
+
+
+def _stl(path):
+    mesh = trimesh.load(path)
+    return mesh.vertices, mesh.faces
+
+
+def _3mf(path):
+    with zipfile.ZipFile(path) as file:
+        text = file.read("3D/3dmodel.model").decode("utf-8")
+    vertices = re.findall(r'<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"', text)
+    triangles = re.findall(r'<triangle v1="([^"]+)" v2="([^"]+)" v3="([^"]+)"', text)
+    return np.array(vertices, float), np.array(triangles, int)
+
+
+@pytest.mark.parametrize("kind", ["stl", "3mf"])
+def test_the_files_follow_the_curve_of_the_roof(tmp_path, kind):
+    # the roof is nearly flat, so an error of 0.1 mm moves the step of a layer by millimetres.
+    # The first printed body was up to 0.3 mm off, and its steps were crooked polygons
+    path, part = tmp_path / f"body.{kind}", shell.print_pose(IONIQ6)
+    if kind == "stl":
+        export.write_stl(part, path)
+        vertices, triangles = _stl(path)
+    else:
+        plate = Plate("body", "anthracite", (Item("body", part),))
+        export.write_3mf(path, plate, placed(plate))
+        vertices, triangles = _3mf(path)
+    vertices = vertices - vertices.min(axis=0) * [1, 1, 0]  # a plate lies round its middle
+    half = np.ptp(vertices[:, 1]) / 2
+    middles = vertices[triangles].mean(axis=1) - [0, half, 0]
+    x, y, z = middles.T
+    # between the windscreen and the fin there is nothing but the skin
+    roof = middles[(x > 90) & (x < 125) & (abs(y) < 15) & (z > 50)]
+    assert len(roof) > 20
+    skin, lift = Skin(IONIQ6), shell.floor(IONIQ6)
+    wrong = [skin.from_top(a, b)[2] - lift - c for a, b, c in roof]
+    assert np.abs(wrong).max() < 0.02
 
 
 def test_check_names_the_problem():

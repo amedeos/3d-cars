@@ -141,7 +141,7 @@ uv run cars3d render [--scale N]    # PNG previews
 ## How the trim is built
 
 - **Every piece of trim, and every headlight, is a strip between two edges** (`Band`): the sills, the grille, the side vents, the front lip, the rear cladding. It is 0.4 mm thick, two steps of 0.2 mm, so that it bends round the corners: at the sharpest one, at the tail, with a radius of about 9 mm, its faces stretch by 2.3 %.
-- **The trim prints with 0.10 mm layers and is not ironed** (1 January 2027). The owner printed it both ways. Ironed, it had threads on the strips, unclear windows in the headlights, and a blob on the sensor bar where the ironing ended. With fine layers and no ironing it was clean, and took 9 minutes instead of 32. The white pieces of the headlights follow it, without a print of their own yet. The windows and the rims are still ironed: nobody has printed them without.
+- **The trim prints with 0.10 mm layers and is not ironed** (1 January 2027). The owner printed it both ways. Ironed, it had threads on the strips, unclear windows in the headlights, and a blob on the sensor bar where the ironing ended. With fine layers and no ironing it was clean, and took 9 minutes instead of 32. The white pieces of the headlights print the same way, and came out clean too. The windows and the rims are still ironed: nobody has printed them without.
 - **A strip stands out of the body by one step** (`PROUD`, 0.2 mm), as on the real car. So the step that shows lies above the pocket, and only the one under it has to clear the sloping edge. No step reaches more than half a line over the next one: an earlier strip had up to 0.56 mm of its visible edge in the air.
 - **The strip and its pocket share their stations** (`edges()`), chosen on the right half and mirrored. When each had its own, they differed by 0.13 mm on the side vent, and the nose was lopsided.
 - **The tool that cuts a strip's pocket joins upright sections with straight faces.** Smooth faces swung to and fro near the flat tail, and at 1:18 and 1:22 the pocket fell apart. A tool of flat triangles, as for the windows, was slow, and its booleans failed.
@@ -202,6 +202,7 @@ uv run cars3d render [--scale N]    # PNG previews
 
 - **Always pass `dir=(0, 0, 1)` when you extrude a face.** A clockwise polygon extrudes downwards.
 - Parts are cached (`functools.cache`). Never change a returned part in place: `Pos(...) * part` or `part.moved(...)` gives a copy, but `Shape.clean()` works in place.
+- **`export_stl()`, `Mesher` and `tessellate()` read a tolerance as a share of the size of each face,** not as millimetres. With `STL_TOLERANCE` at 0.01, meant as 0.01 mm, the roof, the hood and the floors of the large pockets of the first printed body (1 January 2027) were up to 0.3 mm off, and the steps on its roof were crooked polygons. The edges of the pockets and all the other parts were exact. 0.0002 gives about 0.01 mm. `test_the_files_follow_the_curve_of_the_roof` measures the files against the surface itself, not against another mesh. Smaller values cost a lot: 0.0001 doubles the file, and a measurement with 0.00005 ran out of memory (8 GB).
 - Once OCP is loaded, Python's default text encoding can become ASCII. Always pass `encoding="utf-8"`.
 
 ## Git and GitHub

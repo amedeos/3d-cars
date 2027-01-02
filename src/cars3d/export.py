@@ -23,7 +23,10 @@ from .filaments import FILAMENTS
 from .kit import plates
 from .plate import Placed, Plate, placed
 
-STL_TOLERANCE = (0.01, 0.1)  # linear (mm), angular (rad)
+# How far the triangles may be from the real surface. build123d reads the first number as a share
+# of the size of a face, not as millimetres: with 0.01 the roof of the printed body was up to
+# 0.3 mm off, and its steps were crooked polygons. With 0.0002 it is about 0.01 mm.
+STL_TOLERANCE = (0.0002, 0.1)  # linear (share of the size), angular (rad)
 PLAN = "plan.json"
 M600_ENTRY = "Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml"
 
